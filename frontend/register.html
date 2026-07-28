@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Registrarse — La Preferida</title>
+  <meta name="description" content="Crea tu cuenta en La Preferida y accede a beneficios exclusivos, pedidos en línea y mucho más." />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+
+  <main class="auth-page" role="main">
+
+    <!-- ── Left Panel ── -->
+    <aside class="auth-left" aria-hidden="true">
+      <div class="auth-left-content">
+        <div class="auth-logo">🎂</div>
+        <h1>La Preferida</h1>
+        <p class="tagline">Únete a nuestra familia</p>
+
+        <ul class="auth-features">
+          <li>
+            <span>🎉</span>
+            <span>10% de descuento en tu primera compra</span>
+          </li>
+          <li>
+            <span>🛒</span>
+            <span>Pedidos en línea rápidos y fáciles</span>
+          </li>
+          <li>
+            <span>🔔</span>
+            <span>Notificaciones de productos especiales</span>
+          </li>
+          <li>
+            <span>💳</span>
+            <span>Acumula puntos con cada compra</span>
+          </li>
+        </ul>
+      </div>
+    </aside>
+
+    <!-- ── Right Panel (Form) ── -->
+    <div class="auth-right">
+      <div class="auth-card" style="max-width:440px">
+
+        <div class="auth-card-header">
+          <div style="margin-bottom:1.25rem">
+            <a href="/" style="display:inline-flex;align-items:center;gap:0.5rem;color:var(--color-gray-500);font-size:0.875rem;font-weight:500;text-decoration:none" id="backHomeRegLink">
+              ← Volver al inicio
+            </a>
+          </div>
+          <h2>Crear una cuenta</h2>
+          <p>Regístrate gratis y comienza a disfrutar</p>
+        </div>
+
+        <!-- Alert container -->
+        <div id="registerAlert" role="alert" aria-live="polite"></div>
+
+        <form id="registerForm" novalidate>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label" for="nombre">Nombre <span style="color:var(--color-error)">*</span></label>
+              <div class="input-wrapper">
+                <span class="input-icon" aria-hidden="true">👤</span>
+                <input
+                  type="text"
+                  id="nombre"
+                  name="nombre"
+                  class="form-input"
+                  placeholder="Juan"
+                  autocomplete="given-name"
+                  required
+                />
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label" for="apellido">Apellido <span style="color:var(--color-error)">*</span></label>
+              <div class="input-wrapper">
+                <span class="input-icon" aria-hidden="true">👤</span>
+                <input
+                  type="text"
+                  id="apellido"
+                  name="apellido"
+                  class="form-input"
+                  placeholder="Pérez"
+                  autocomplete="family-name"
+                  required
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-top:1.25rem">
+            <label class="form-label" for="email">Correo electrónico <span style="color:var(--color-error)">*</span></label>
+            <div class="input-wrapper">
+              <span class="input-icon" aria-hidden="true">✉️</span>
+              <input
+                type="email"
+                id="email"
+                name="email"
+                class="form-input"
+                placeholder="tucorreo@ejemplo.com"
+                autocomplete="email"
+                required
+              />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="telefono">Teléfono <span style="color:var(--color-gray-300);font-weight:400">(opcional)</span></label>
+            <div class="input-wrapper">
+              <span class="input-icon" aria-hidden="true">📞</span>
+              <input
+                type="tel"
+                id="telefono"
+                name="telefono"
+                class="form-input"
+                placeholder="+1 (555) 000-0000"
+                autocomplete="tel"
+              />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="contrasena">Contraseña <span style="color:var(--color-error)">*</span></label>
+            <div class="input-wrapper">
+              <span class="input-icon" aria-hidden="true">🔒</span>
+              <input
+                type="password"
+                id="contrasena"
+                name="contrasena"
+                class="form-input"
+                placeholder="Mínimo 6 caracteres"
+                autocomplete="new-password"
+                required
+              />
+              <button type="button" class="toggle-password" data-target="contrasena" aria-label="Mostrar contraseña" id="togglePass1">👁️</button>
+            </div>
+            <!-- Password strength indicator -->
+            <div class="password-strength" id="passwordStrength" aria-live="polite">
+              <div class="strength-bar">
+                <div class="strength-fill" id="strengthFill" style="width:0"></div>
+              </div>
+              <span class="strength-text" id="strengthLabel"></span>
+            </div>
+            <p class="form-hint">Usa letras mayúsculas, números y símbolos para mayor seguridad.</p>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="confirmar_contrasena">Confirmar contraseña <span style="color:var(--color-error)">*</span></label>
+            <div class="input-wrapper">
+              <span class="input-icon" aria-hidden="true">🔐</span>
+              <input
+                type="password"
+                id="confirmar_contrasena"
+                name="confirmar_contrasena"
+                class="form-input"
+                placeholder="Repite tu contraseña"
+                autocomplete="new-password"
+                required
+              />
+              <button type="button" class="toggle-password" data-target="confirmar_contrasena" aria-label="Mostrar confirmación" id="togglePass2">👁️</button>
+            </div>
+          </div>
+
+          <!-- Seleccionar Rol -->
+          <div class="form-group" style="margin-bottom:1.25rem">
+            <label class="form-label" for="rol_id">Tipo de cuenta <span style="color:var(--color-error)">*</span></label>
+            <div class="input-wrapper">
+              <span class="input-icon" aria-hidden="true">👤</span>
+              <select id="rol_id" name="rol_id" class="form-input" style="padding-left:2.5rem; height: auto; cursor: pointer;" required>
+                <option value="3" selected>Cliente</option>
+                <option value="2">Empleado</option>
+              </select>
+            </div>
+            <p class="form-hint" style="margin-top:0.25rem">Selecciona "Empleado" si formas parte del personal de la panadería.</p>
+          </div>
+
+          <!-- Terms -->
+          <div style="display:flex;align-items:flex-start;gap:0.75rem;margin-bottom:1.25rem">
+            <input type="checkbox" id="terms" name="terms" style="margin-top:3px;width:16px;height:16px;accent-color:var(--color-primary);cursor:pointer;flex-shrink:0" />
+            <label for="terms" style="font-size:0.82rem;color:var(--color-gray-700);cursor:pointer;line-height:1.5">
+              Acepto los <a href="#" style="color:var(--color-primary);font-weight:600" id="termsLink">términos y condiciones</a> 
+              y la <a href="#" style="color:var(--color-primary);font-weight:600" id="privacyLink">política de privacidad</a> de La Preferida.
+            </label>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block btn-lg" id="registerBtn">
+            🎉 Crear mi cuenta
+          </button>
+
+        </form>
+
+        <p class="auth-footer-text" style="margin-top:1.5rem">
+          ¿Ya tienes una cuenta? 
+          <a href="/login.html" id="goLoginLink">Inicia sesión aquí</a>
+        </p>
+
+      </div>
+    </div>
+
+  </main>
+
+  <script src="/js/auth.js"></script>
+  <script>
+    // Validar checkbox de términos antes de enviar
+    document.addEventListener('DOMContentLoaded', () => {
+      const form = document.getElementById('registerForm');
+      const termsCheck = document.getElementById('terms');
+      const alertBox = document.getElementById('registerAlert');
+
+      form.addEventListener('submit', (e) => {
+        if (!termsCheck.checked) {
+          e.stopImmediatePropagation();
+          e.preventDefault();
+          alertBox.innerHTML = '<div class="alert alert-error">⚠️ Debes aceptar los términos y condiciones para continuar.</div>';
+        }
+      }, true); // capture phase
+    });
+  </script>
+</body>
+</html>

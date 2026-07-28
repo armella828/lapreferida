@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Administrador — La Preferida</title>
+  <meta name="description" content="Panel de control del administrador de La Preferida. Gestión de usuarios, roles, productos, pedidos, reportes y estadísticas en tiempo real." />
+  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    /* ── Estilos Sprint 4 ── */
+    .user-search-bar { margin-bottom: 1rem; }
+    .role-select {
+      padding: 0.35rem 0.6rem; font-size: 0.8rem; border-radius: var(--radius-md);
+      border: 1.5px solid var(--color-gray-300); background: var(--color-white);
+      color: var(--color-dark); cursor: pointer; font-family: var(--font-body);
+      outline: none; transition: border-color var(--transition);
+    }
+    .role-select:focus { border-color: var(--color-primary); }
+    .action-btns { display: flex; gap: 0.35rem; align-items: center; }
+    .quick-card { cursor: pointer; transition: box-shadow var(--transition), transform var(--transition); }
+    .quick-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+    .quick-card:hover .quick-card-icon { transform: scale(1.1); }
+    .quick-card-icon { transition: transform var(--transition); }
+
+    /* KPI Grid S4 */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .kpi-card {
+      background: var(--color-white);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem 1.25rem 1rem;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid rgba(0,0,0,0.05);
+      display: flex; flex-direction: column; gap: 0.35rem;
+      transition: box-shadow var(--transition), transform var(--transition);
+    }
+    .kpi-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+    .kpi-icon { width: 38px; height: 38px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; font-size: 1rem; margin-bottom: 0.25rem; }
+    .kpi-value { font-size: 1.65rem; font-weight: 800; font-family: var(--font-heading); color: var(--color-dark); line-height: 1; }
+    .kpi-label { font-size: 0.75rem; color: var(--color-gray-500); font-weight: 500; }
+    .kpi-accent { font-size: 0.7rem; font-weight: 600; margin-top: 0.2rem; }
+
+    /* Charts */
+    .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.5rem; }
+    @media(max-width:900px){ .charts-grid { grid-template-columns: 1fr; } }
+    .chart-card { background: var(--color-white); border-radius: var(--radius-lg); padding: 1.25rem; box-shadow: var(--shadow-sm); border: 1px solid rgba(0,0,0,0.05); }
+    .chart-card canvas { max-height: 240px; }
+
+    /* Notif panel */
+    .notif-wrapper { position: relative; }
+    .notif-btn {
+      position: relative; width: 36px; height: 36px; border-radius: 50%; border: none;
+      background: var(--color-gray-100); cursor: pointer; display: flex; align-items: center;
+      justify-content: center; color: var(--color-gray-500); font-size: 1rem; transition: all var(--transition);
+    }
+    .notif-btn:hover { background: var(--color-gray-200); color: var(--color-primary); }
+    .notif-badge {
+      position: absolute; top: -3px; right: -3px; width: 18px; height: 18px;
+      background: var(--color-error, #E74C3C); color: white; border-radius: 50%;
+      font-size: 0.6rem; font-weight: 700; display: none; align-items: center; justify-content: center;
+      border: 2px solid white;
+    }
+    .notif-panel {
+      position: absolute; top: calc(100% + 10px); right: 0; width: 320px; max-height: 420px;
+      background: var(--color-white); border-radius: var(--radius-lg); box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+      border: 1px solid var(--color-gray-100); z-index: 1000; display: none; flex-direction: column; overflow: hidden;
+    }
+    .notif-panel.open { display: flex; }
+    .notif-header { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1rem 0.75rem; border-bottom: 1px solid var(--color-gray-100); }
+    .notif-list { overflow-y: auto; flex: 1; }
+
+    /* Tabs de reportes */
+    .report-tabs { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+    .report-tab { padding: 0.5rem 1.25rem; border-radius: var(--radius-full); font-size: 0.82rem; font-weight: 600; cursor: pointer; border: 1.5px solid var(--color-gray-200); background: var(--color-white); color: var(--color-gray-600); transition: all var(--transition); }
+    .report-tab.active, .report-tab:hover { background: var(--color-primary); border-color: var(--color-primary); color: white; }
+    .filter-row { display: flex; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; padding: 1.25rem; background: var(--color-gray-100); border-radius: var(--radius-md); }
+    .filter-group { display: flex; flex-direction: column; gap: 0.35rem; }
+    .filter-group label { font-size: 0.75rem; font-weight: 600; color: var(--color-gray-500); text-transform: uppercase; letter-spacing: 0.05em; }
+
+    /* Cart drawer */
+    .cart-drawer {
+      position: fixed; top: 0; right: -420px; width: 380px; max-width: 95vw; height: 100%;
+      background: white; z-index: 2000; box-shadow: -8px 0 32px rgba(0,0,0,0.15);
+      transition: right 0.3s ease; display: flex; flex-direction: column;
+    }
+    .cart-drawer.open { right: 0; }
+    .cart-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 1999; display: none; }
+    .cart-overlay.active { display: block; }
+  </style>
+</head>
+<body>
+
+  <div class="dashboard-layout">
+
+    <!-- ══════ SIDEBAR ══════ -->
+    <aside class="sidebar" id="sidebar" role="navigation" aria-label="Menú de administrador">
+
+      <div class="sidebar-header">
+        <div class="sidebar-logo" aria-hidden="true">🥖</div>
+        <div class="sidebar-brand">
+          <h2>La Preferida</h2>
+          <span>Panel Admin</span>
+        </div>
+      </div>
+
+      <div class="sidebar-user">
+        <div class="sidebar-avatar" id="sidebarAvatar" aria-hidden="true">A</div>
+        <div class="sidebar-user-info">
+          <h4 id="sidebarUserName">Administrador</h4>
+          <span id="sidebarUserRole">Administrador</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <span class="sidebar-section-label">General</span>
+        <a class="sidebar-link active" data-page="overview" id="linkOverview">
+          <span class="link-icon"><i class="fa-solid fa-gauge-high"></i></span> Resumen
+        </a>
+        <a class="sidebar-link" data-page="dashboard" id="linkDashboard">
+          <span class="link-icon"><i class="fa-solid fa-chart-pie"></i></span> Dashboard
+        </a>
+
+        <span class="sidebar-section-label" style="margin-top:0.5rem">Gestión</span>
+        <a class="sidebar-link" data-page="usuarios" id="linkUsuarios">
+          <span class="link-icon"><i class="fa-solid fa-users"></i></span> Usuarios
+        </a>
+        <a class="sidebar-link" data-page="productos" id="linkProductos">
+          <span class="link-icon"><i class="fa-solid fa-bread-slice"></i></span> Productos
+        </a>
+        <a class="sidebar-link" data-page="pedidos" id="linkPedidos">
+          <span class="link-icon"><i class="fa-solid fa-box"></i></span> Pedidos
+        </a>
+
+        <span class="sidebar-section-label" style="margin-top:0.5rem">Análisis</span>
+        <a class="sidebar-link" data-page="roles" id="linkRoles">
+          <span class="link-icon"><i class="fa-solid fa-tags"></i></span> Roles
+        </a>
+        <a class="sidebar-link" data-page="reportes" id="linkReportes">
+          <span class="link-icon"><i class="fa-solid fa-chart-line"></i></span> Reportes
+        </a>
+
+        <span class="sidebar-section-label" style="margin-top:0.5rem">Sistema</span>
+        <a href="/" class="sidebar-link" id="linkHome">
+          <span class="link-icon"><i class="fa-solid fa-shop"></i></span> Ir al sitio
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="btn btn-danger btn-sm btn-block" id="logoutBtn">
+          <i class="fa-solid fa-right-from-bracket"></i> Cerrar sesión
+        </button>
+      </div>
+    </aside>
+
+    <!-- Overlay mobile -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- ══════ MAIN ══════ -->
+    <div class="dashboard-main">
+
+      <!-- Topbar -->
+      <header class="dashboard-topbar" role="banner">
+        <div style="display:flex;align-items:center;gap:1rem">
+          <button class="hamburger" id="sidebarToggle" aria-label="Abrir menú lateral" style="display:flex">
+            <span></span><span></span><span></span>
+          </button>
+          <div class="topbar-title">
+            <h1>Panel de Administración</h1>
+            <p>La Preferida — Sistema de Gestión v4.0</p>
+          </div>
+        </div>
+        <div class="topbar-actions" style="display:flex;align-items:center;gap:0.75rem">
+          <span style="font-size:0.875rem;color:var(--color-gray-500)" id="topbarUserName">Admin</span>
+          <!-- Notificaciones -->
+          <div class="notif-wrapper" id="notifWrapper">
+            <button class="notif-btn" id="notifBtn" aria-label="Notificaciones">
+              <i class="fa-solid fa-bell"></i>
+              <span class="notif-badge" id="notifBadge">0</span>
+            </button>
+            <div class="notif-panel" id="notifPanel">
+              <div class="notif-header">
+                <h4 style="font-size:0.9rem;font-weight:700;color:var(--color-dark)"><i class="fa-solid fa-bell"></i> Notificaciones</h4>
+                <div style="display:flex;gap:0.5rem">
+                  <button id="notifClear" style="font-size:0.72rem;border:none;background:none;color:var(--color-gray-500);cursor:pointer">Limpiar</button>
+                  <button id="notifClose" style="border:none;background:none;cursor:pointer;color:var(--color-gray-400)"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+              </div>
+              <div class="notif-list" id="notifList">
+                <div style="text-align:center;padding:2rem;color:var(--color-gray-400)">
+                  <i class="fa-solid fa-bell-slash" style="font-size:2rem;display:block;margin-bottom:0.5rem"></i>Sin notificaciones
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="topbar-avatar" aria-hidden="true">A</div>
+        </div>
+      </header>
+
+      <!-- Content -->
+      <main class="dashboard-content" role="main">
+
+        <!-- ── SECCIÓN: OVERVIEW (Sprint 1-3, intacto) ── -->
+        <div class="dashboard-section" id="section-overview">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1.5rem;flex-wrap:wrap;gap:0.75rem">
+            <div>
+              <h2 style="font-family:var(--font-heading);font-size:1.5rem;color:var(--color-dark)">Resumen General</h2>
+              <p style="color:var(--color-gray-500);font-size:0.875rem;margin-top:0.2rem">Estadísticas actualizadas del sistema</p>
+            </div>
+            <div style="display:flex;gap:0.5rem">
+              <button class="btn btn-outline btn-sm" onclick="window._loadAdminStats && window._loadAdminStats()" id="refreshStatsBtn">
+                <i class="fa-solid fa-rotate"></i> Actualizar
+              </button>
+              <button class="btn btn-primary btn-sm" onclick="document.getElementById('linkDashboard').click()">
+                <i class="fa-solid fa-chart-pie"></i> Ver Dashboard
+              </button>
+            </div>
+          </div>
+
+          <!-- Stats Grid usuarios -->
+          <div class="stats-grid" role="list" aria-label="Estadísticas del sistema">
+            <div class="stat-card" role="listitem">
+              <div class="stat-icon brown"><i class="fa-solid fa-users"></i></div>
+              <div class="stat-info"><h3 id="statTotal">—</h3><p>Total Usuarios</p></div>
+            </div>
+            <div class="stat-card" role="listitem">
+              <div class="stat-icon gold"><i class="fa-solid fa-shield-halved"></i></div>
+              <div class="stat-info"><h3 id="statAdmins">—</h3><p>Administradores</p></div>
+            </div>
+            <div class="stat-card" role="listitem">
+              <div class="stat-icon blue"><i class="fa-solid fa-user-tie"></i></div>
+              <div class="stat-info"><h3 id="statEmpleados">—</h3><p>Empleados</p></div>
+            </div>
+            <div class="stat-card" role="listitem">
+              <div class="stat-icon green"><i class="fa-solid fa-cart-shopping"></i></div>
+              <div class="stat-info"><h3 id="statClientes">—</h3><p>Clientes</p></div>
+            </div>
+          </div>
+
+          <!-- Últimos pedidos y últimos usuarios -->
+          <div class="content-grid" style="margin-bottom:1.5rem">
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title"><i class="fa-solid fa-box"></i> Últimos Pedidos</h3>
+                <button class="btn btn-primary btn-sm" onclick="document.getElementById('linkPedidos').click()">Ver todos <i class="fa-solid fa-arrow-right"></i></button>
+              </div>
+              <div class="card-body" style="padding:0">
+                <div class="table-wrapper" style="border:none;border-radius:0">
+                  <table class="table" aria-label="Últimos pedidos">
+                    <thead><tr><th>#</th><th>Cliente</th><th>Total</th><th>Estado</th><th>Fecha</th></tr></thead>
+                    <tbody id="ultimosPedidosBody">
+                      <tr><td colspan="5" style="text-align:center;color:var(--color-gray-500);padding:2rem"><i class="fa-solid fa-spinner fa-spin"></i> Cargando...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title"><i class="fa-solid fa-triangle-exclamation" style="color:#E67E22"></i> Stock Bajo</h3>
+                <button class="btn btn-outline btn-sm" onclick="document.getElementById('linkProductos').click()">Gestionar</button>
+              </div>
+              <div class="card-body" style="padding:0">
+                <div class="table-wrapper" style="border:none;border-radius:0">
+                  <table class="table">
+                    <thead><tr><th>Producto</th><th>Categoría</th><th>Stock</th></tr></thead>
+                    <tbody id="bajoStockBody">
+                      <tr><td colspan="3" style="text-align:center;padding:2rem"><i class="fa-solid fa-spinner fa-spin"></i> Cargando...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Últimos usuarios registrados -->
+          <div class="card" style="margin-bottom:1.5rem">
+            <div class="card-header">
+              <h3 class="card-title"><i class="fa-solid fa-clock-rotate-left"></i> Últimos Usuarios Registrados</h3>
+              <button class="btn btn-primary btn-sm" onclick="document.getElementById('linkUsuarios').click()" id="verTodosBtn">
+                Ver todos <i class="fa-solid fa-arrow-right"></i>
+              </button>
+            </div>
+            <div class="card-body" style="padding:0">
+              <div class="table-wrapper" style="border:none;border-radius:0">
+                <table class="table" aria-label="Últimos usuarios registrados">
+                  <thead><tr><th>Nombre</th><th>Email</th><th>Rol</th><th>Fecha</th></tr></thead>
+                  <tbody id="lastUsersBody">
+                    <tr><td colspan="4" style="text-align:center;color:var(--color-gray-500);padding:2rem"><i class="fa-solid fa-spinner fa-spin"></i> Cargando...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick actions -->
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem">
+            <div class="card quick-card" onclick="document.getElementById('linkDashboard').click()">
+              <div class="card-body" style="display:flex;align-items:center;gap:1rem">
+                <div class="quick-card-icon" style="width:48px;height:48px;background:rgba(123,79,46,0.1);border-radius:var(--radius-md);display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0;color:var(--color-primary)">
+                  <i class="fa-solid fa-chart-pie"></i>
+                </div>
+                <div><p style="font-weight:600;color:var(--color-dark);font-size:0.9rem">Dashboard</p><p style="font-size:0.78rem;color:var(--color-gray-500)">KPIs y gráficos</p></div>
+              </div>
+            </div>
+            <div class="card quick-card" onclick="document.getElementById('linkProductos').click()">
+              <div class="card-body" style="display:flex;align-items:center;gap:1rem">
+                <div class="quick-card-icon" style="width:48px;height:48px;background:rgba(196,154,74,0.15);border-radius:var(--radius-md);display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0;color:var(--color-secondary)">
+                  <i class="fa-solid fa-bread-slice"></i>
+                </div>
+                <div><p style="font-weight:600;color:var(--color-dark);font-size:0.9rem">Productos</p><p style="font-size:0.78rem;color:var(--color-gray-500)">Catálogo y stock</p></div>
+              </div>
+            </div>
+            <div class="card quick-card" onclick="document.getElementById('linkPedidos').click()">
+              <div class="card-body" style="display:flex;align-items:center;gap:1rem">
+                <div class="quick-card-icon" style="width:48px;height:48px;background:rgba(52,152,219,0.12);border-radius:var(--radius-md);display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0;color:#1A6FA8">
+                  <i class="fa-solid fa-box"></i>
+                </div>
+                <div><p style="font-weight:600;color:var(--color-dark);font-size:0.9rem">Pedidos</p><p style="font-size:0.78rem;color:var(--color-gray-500)">Gestionar pedidos</p></div>
+              </div>
+            </div>
+            <div class="card quick-card" onclick="document.getElementById('linkReportes').click()">
+              <div class="card-body" style="display:flex;align-items:center;gap:1rem">
+                <div class="quick-card-icon" style="width:48px;height:48px;background:rgba(46,125,82,0.12);border-radius:var(--radius-md);display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0;color:var(--color-success)">
+                  <i class="fa-solid fa-chart-line"></i>
+                </div>
+                <div><p style="font-weight:600;color:var(--color-dark);font-size:0.9rem">Reportes</p><p style="font-size:0.78rem;color:var(--color-gray-500)">Exportar PDF/Excel</p></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── SECCIÓN: DASHBOARD Sprint 4 ── -->
+        <div class="dashboard-section" id="section-dashboard" style="display:none">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1.5rem;flex-wrap:wrap;gap:0.75rem">
+            <div>
+              <h2 style="font-family:var(--font-heading);font-size:1.5rem;color:var(--color-dark)"><i class="fa-solid fa-chart-pie"></i> Dashboard Estadístico</h2>
+              <p style="color:var(--color-gray-500);font-size:0.875rem;margin-top:0.2rem">Indicadores clave en tiempo real</p>
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="window._loadDashboardStats && window._loadDashboardStats(); window._loadDashboardCharts && window._loadDashboardCharts()">
+              <i class="fa-solid fa-rotate"></i> Actualizar
+            </button>
+          </div>
+
+          <!-- KPI Grid -->
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-icon" style="background:rgba(123,79,46,0.1);color:var(--color-primary)"><i class="fa-solid fa-bread-slice"></i></div>
+              <div class="kpi-value" id="kpiProductos">—</div>
+              <div class="kpi-label">Productos activos</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon" style="background:rgba(52,152,219,0.1);color:#1A6FA8"><i class="fa-solid fa-users"></i></div>
+              <div class="kpi-value" id="kpiClientes">—</div>
+              <div class="kpi-label">Clientes registrados</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon" style="background:rgba(142,68,173,0.1);color:#8E44AD"><i class="fa-solid fa-user-tie"></i></div>
+              <div class="kpi-value" id="kpiEmpleados">—</div>
+              <div class="kpi-label">Empleados</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon" style="background:rgba(39,174,96,0.1);color:#27AE60"><i class="fa-solid fa-box"></i></div>
+              <div class="kpi-value" id="kpiPedidos">—</div>
+              <div class="kpi-label">Total pedidos</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon" style="background:rgba(230,126,34,0.1);color:#E67E22"><i class="fa-solid fa-clock"></i></div>
+              <div class="kpi-value" id="kpiPendientes">—</div>
+              <div class="kpi-label">Pedidos pendientes</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon" style="background:rgba(231,76,60,0.1);color:#E74C3C"><i class="fa-solid fa-fire"></i></div>
+              <div class="kpi-value" id="kpiPrep">—</div>
+              <div class="kpi-label">En preparación</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon" style="background:rgba(46,125,82,0.1);color:#2E7D52"><i class="fa-solid fa-circle-check"></i></div>
+              <div class="kpi-value" id="kpiEntregados">—</div>
+              <div class="kpi-label">Entregados</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon" style="background:rgba(230,126,34,0.1);color:#E67E22"><i class="fa-solid fa-triangle-exclamation"></i></div>
+              <div class="kpi-value" id="kpiBajoStock">—</div>
+              <div class="kpi-label">Bajo stock</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon" style="background:rgba(196,154,74,0.15);color:#C49A4A"><i class="fa-solid fa-coins"></i></div>
+              <div class="kpi-value" id="kpiVentasHoy" style="font-size:1.2rem">—</div>
+              <div class="kpi-label">Ventas hoy</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-icon" style="background:rgba(123,79,46,0.1);color:var(--color-primary)"><i class="fa-solid fa-calendar"></i></div>
+              <div class="kpi-value" id="kpiVentasMes" style="font-size:1.2rem">—</div>
+              <div class="kpi-label">Ventas del mes</div>
+            </div>
+            <div class="kpi-card" style="border:1.5px solid rgba(123,79,46,0.2);background:rgba(123,79,46,0.03)">
+              <div class="kpi-icon" style="background:rgba(123,79,46,0.15);color:var(--color-primary)"><i class="fa-solid fa-dollar-sign"></i></div>
+              <div class="kpi-value" id="kpiIngresos" style="font-size:1.1rem;color:var(--color-primary)">—</div>
+              <div class="kpi-label" style="font-weight:700">Ingresos totales</div>
+            </div>
+          </div>
+
+          <!-- Gráficos -->
+          <div class="charts-grid">
+            <div class="chart-card">
+              <h4 style="font-size:0.9rem;font-weight:700;color:var(--color-dark);margin-bottom:1rem"><i class="fa-solid fa-chart-bar" style="color:var(--color-primary)"></i> Ventas por Día (últimos 7 días)</h4>
+              <canvas id="chartVentasDia"></canvas>
+            </div>
+            <div class="chart-card">
+              <h4 style="font-size:0.9rem;font-weight:700;color:var(--color-dark);margin-bottom:1rem"><i class="fa-solid fa-chart-line" style="color:var(--color-secondary)"></i> Ventas por Mes (últimos 12 meses)</h4>
+              <canvas id="chartVentasMes"></canvas>
+            </div>
+            <div class="chart-card">
+              <h4 style="font-size:0.9rem;font-weight:700;color:var(--color-dark);margin-bottom:1rem"><i class="fa-solid fa-trophy" style="color:#C49A4A"></i> Productos Más Vendidos</h4>
+              <canvas id="chartProductos"></canvas>
+            </div>
+            <div class="chart-card">
+              <h4 style="font-size:0.9rem;font-weight:700;color:var(--color-dark);margin-bottom:1rem"><i class="fa-solid fa-circle-half-stroke" style="color:#8E44AD"></i> Pedidos por Estado</h4>
+              <canvas id="chartEstados"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── SECCIÓN: USUARIOS ── -->
+        <div class="dashboard-section" id="section-usuarios" style="display:none">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1.25rem;flex-wrap:wrap;gap:1rem">
+            <div>
+              <h2 style="font-family:var(--font-heading);font-size:1.5rem;color:var(--color-dark)"><i class="fa-solid fa-users"></i> Gestión de Usuarios</h2>
+              <p style="color:var(--color-gray-500);font-size:0.875rem;margin-top:0.2rem">Administra todos los usuarios del sistema</p>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="loadUsersTable()" id="refreshUsersBtn">
+              <i class="fa-solid fa-rotate"></i> Actualizar lista
+            </button>
+          </div>
+
+          <div class="user-search-bar search-bar" style="max-width:360px;margin-bottom:1.25rem">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" class="form-input" id="userSearch" placeholder="Buscar usuario..." aria-label="Buscar usuario" />
+          </div>
+
+          <div class="card">
+            <div class="card-body" style="padding:0">
+              <div class="table-wrapper" style="border:none;border-radius:0">
+                <table class="table" aria-label="Lista de todos los usuarios">
+                  <thead><tr><th>ID</th><th>Usuario</th><th>Teléfono</th><th>Rol</th><th>Registro</th><th>Acciones</th></tr></thead>
+                  <tbody id="usersTableBody">
+                    <tr><td colspan="6" style="text-align:center;color:var(--color-gray-500);padding:2rem"><i class="fa-solid fa-spinner fa-spin"></i> Cargando...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── SECCIÓN: PRODUCTOS Sprint 4 ── -->
+        <div class="dashboard-section" id="section-productos" style="display:none">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1.25rem;flex-wrap:wrap;gap:1rem">
+            <div>
+              <h2 style="font-family:var(--font-heading);font-size:1.5rem;color:var(--color-dark)"><i class="fa-solid fa-bread-slice"></i> Gestión de Productos</h2>
+              <p style="color:var(--color-gray-500);font-size:0.875rem;margin-top:0.2rem">Catálogo, precios y stock</p>
+            </div>
+            <div style="display:flex;gap:0.5rem">
+              <button class="btn btn-outline btn-sm" onclick="loadProductosAdmin()"><i class="fa-solid fa-rotate"></i> Actualizar</button>
+              <button class="btn btn-primary btn-sm" onclick="showCrearProductoModal()" id="btnNuevoProducto"><i class="fa-solid fa-plus"></i> Nuevo producto</button>
+            </div>
+          </div>
+
+          <!-- Buscador de productos -->
+          <div class="search-bar" style="max-width:360px;margin-bottom:1.25rem">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" class="form-input" id="productSearch" placeholder="Buscar producto..." aria-label="Buscar producto" />
+          </div>
+
+          <div class="card">
+            <div class="card-body" style="padding:0">
+              <div class="table-wrapper" style="border:none;border-radius:0">
+                <table class="table" aria-label="Catálogo de productos">
+                  <thead><tr><th>ID</th><th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock</th><th>Estado</th><th>Acciones</th></tr></thead>
+                  <tbody id="productosTableBody">
+                    <tr><td colspan="7" style="text-align:center;padding:2rem"><i class="fa-solid fa-spinner fa-spin"></i> Cargando...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── SECCIÓN: PEDIDOS Sprint 4 ── -->
+        <div class="dashboard-section" id="section-pedidos" style="display:none">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1.25rem;flex-wrap:wrap;gap:1rem">
+            <div>
+              <h2 style="font-family:var(--font-heading);font-size:1.5rem;color:var(--color-dark)"><i class="fa-solid fa-box"></i> Gestión de Pedidos</h2>
+              <p style="color:var(--color-gray-500);font-size:0.875rem;margin-top:0.2rem">Administra y actualiza el estado de todos los pedidos</p>
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="loadPedidosAdmin()"><i class="fa-solid fa-rotate"></i> Actualizar</button>
+          </div>
+
+          <!-- Filtros de pedidos -->
+          <div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-bottom:1.25rem;padding:1rem;background:var(--color-gray-100);border-radius:var(--radius-md);align-items:flex-end">
+            <div style="display:flex;flex-direction:column;gap:0.3rem">
+              <label style="font-size:0.72rem;font-weight:600;color:var(--color-gray-500);text-transform:uppercase">Estado</label>
+              <select class="role-select" id="filtroEstadoPedido" style="min-width:150px">
+                <option value="">Todos</option>
+                <option value="pendiente">Pendiente</option>
+                <option value="aceptado">Aceptado</option>
+                <option value="en_preparacion">En preparación</option>
+                <option value="listo">Listo</option>
+                <option value="entregado">Entregado</option>
+                <option value="cancelado">Cancelado</option>
+              </select>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:0.3rem">
+              <label style="font-size:0.72rem;font-weight:600;color:var(--color-gray-500);text-transform:uppercase">Desde</label>
+              <input type="date" class="form-input" id="pedidoFechaDesde" style="padding:0.35rem 0.6rem;font-size:0.8rem;width:auto" />
+            </div>
+            <div style="display:flex;flex-direction:column;gap:0.3rem">
+              <label style="font-size:0.72rem;font-weight:600;color:var(--color-gray-500);text-transform:uppercase">Hasta</label>
+              <input type="date" class="form-input" id="pedidoFechaHasta" style="padding:0.35rem 0.6rem;font-size:0.8rem;width:auto" />
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="filtrarPedidos()" id="btnFiltrarPedidos"><i class="fa-solid fa-filter"></i> Filtrar</button>
+          </div>
+
+          <div class="card">
+            <div class="card-body" style="padding:0">
+              <div class="table-wrapper" style="border:none;border-radius:0">
+                <table class="table" aria-label="Lista de pedidos">
+                  <thead><tr><th>#</th><th>Cliente</th><th>Productos</th><th>Total</th><th>Estado</th><th>Cambiar estado</th></tr></thead>
+                  <tbody id="pedidosTableBody">
+                    <tr><td colspan="6" style="text-align:center;padding:2rem"><i class="fa-solid fa-spinner fa-spin"></i> Cargando...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── SECCIÓN: ROLES ── -->
+        <div class="dashboard-section" id="section-roles" style="display:none">
+          <div style="margin-bottom:1.5rem">
+            <h2 style="font-family:var(--font-heading);font-size:1.5rem;color:var(--color-dark)"><i class="fa-solid fa-tags"></i> Gestión de Roles</h2>
+            <p style="color:var(--color-gray-500);font-size:0.875rem;margin-top:0.2rem">Roles disponibles en el sistema</p>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.25rem">
+            <div class="card">
+              <div class="card-body" style="text-align:center;padding:2.5rem">
+                <div style="width:68px;height:68px;background:rgba(123,79,46,0.1);border-radius:var(--radius-lg);display:flex;align-items:center;justify-content:center;font-size:1.75rem;margin:0 auto 1rem;color:var(--color-primary)"><i class="fa-solid fa-shield-halved"></i></div>
+                <h3 style="font-family:var(--font-heading);font-size:1.15rem;color:var(--color-dark);margin-bottom:0.5rem">Administrador</h3>
+                <p style="font-size:0.875rem;color:var(--color-gray-500);margin-bottom:1rem">Acceso total al sistema. Gestiona usuarios, roles, productos, pedidos y reportes.</p>
+                <span class="badge badge-admin"><i class="fa-solid fa-key"></i> Rol ID: 1</span>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-body" style="text-align:center;padding:2.5rem">
+                <div style="width:68px;height:68px;background:rgba(26,111,168,0.1);border-radius:var(--radius-lg);display:flex;align-items:center;justify-content:center;font-size:1.75rem;margin:0 auto 1rem;color:var(--color-info)"><i class="fa-solid fa-user-tie"></i></div>
+                <h3 style="font-family:var(--font-heading);font-size:1.15rem;color:var(--color-dark);margin-bottom:0.5rem">Empleado</h3>
+                <p style="font-size:0.875rem;color:var(--color-gray-500);margin-bottom:1rem">Gestiona pedidos y productos. Recibe notificaciones de nuevos pedidos y bajo stock.</p>
+                <span class="badge badge-empleado"><i class="fa-solid fa-key"></i> Rol ID: 2</span>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-body" style="text-align:center;padding:2.5rem">
+                <div style="width:68px;height:68px;background:rgba(46,125,82,0.1);border-radius:var(--radius-lg);display:flex;align-items:center;justify-content:center;font-size:1.75rem;margin:0 auto 1rem;color:var(--color-success)"><i class="fa-solid fa-cart-shopping"></i></div>
+                <h3 style="font-family:var(--font-heading);font-size:1.15rem;color:var(--color-dark);margin-bottom:0.5rem">Cliente</h3>
+                <p style="font-size:0.875rem;color:var(--color-gray-500);margin-bottom:1rem">Accede al catálogo, realiza pedidos y sigue el estado de sus pedidos en tiempo real.</p>
+                <span class="badge badge-cliente"><i class="fa-solid fa-key"></i> Rol ID: 3</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── SECCIÓN: REPORTES Sprint 4 ── -->
+        <div class="dashboard-section" id="section-reportes" style="display:none">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1.5rem;flex-wrap:wrap;gap:0.75rem">
+            <div>
+              <h2 style="font-family:var(--font-heading);font-size:1.5rem;color:var(--color-dark)"><i class="fa-solid fa-chart-line"></i> Módulo de Reportes</h2>
+              <p style="color:var(--color-gray-500);font-size:0.875rem;margin-top:0.2rem">Genera reportes detallados y expórtalos en PDF o Excel</p>
+            </div>
+          </div>
+
+          <!-- Filtros de reporte -->
+          <div class="filter-row">
+            <div class="filter-group">
+              <label>Tipo de reporte</label>
+              <select class="role-select" id="reporteTipo" style="min-width:180px">
+                <option value="ventas">Ventas</option>
+                <option value="productos">Productos</option>
+                <option value="clientes">Clientes</option>
+                <option value="pedidos-estado">Pedidos por estado</option>
+              </select>
+            </div>
+            <div class="filter-group" id="reporteSubtipoContainer">
+              <label>Período</label>
+              <select class="role-select" id="reporteSubtipo" style="min-width:130px">
+                <option value="diario">Diario</option>
+                <option value="semanal">Semanal</option>
+                <option value="mensual">Mensual</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label>Fecha desde</label>
+              <input type="date" class="form-input" id="reporteFechaDesde" style="padding:0.4rem 0.75rem;font-size:0.85rem;width:auto" />
+            </div>
+            <div class="filter-group">
+              <label>Fecha hasta</label>
+              <input type="date" class="form-input" id="reporteFechaHasta" style="padding:0.4rem 0.75rem;font-size:0.85rem;width:auto" />
+            </div>
+            <button class="btn btn-primary" id="btnGenerarReporte" style="min-width:130px">
+              <i class="fa-solid fa-magnifying-glass-chart"></i> Generar reporte
+            </button>
+          </div>
+
+          <!-- Botones de exportación (ocultos hasta generar) -->
+          <div id="exportBtns" style="display:none;gap:0.75rem;margin-bottom:1.25rem;align-items:center">
+            <span style="font-size:0.8rem;font-weight:600;color:var(--color-gray-500)">Exportar:</span>
+            <button class="btn btn-outline btn-sm" id="btnExportPDF"><i class="fa-solid fa-file-pdf" style="color:#E74C3C"></i> PDF</button>
+            <button class="btn btn-outline btn-sm" id="btnExportExcel"><i class="fa-solid fa-file-excel" style="color:#27AE60"></i> Excel</button>
+          </div>
+
+          <!-- Contenido del reporte -->
+          <div class="card">
+            <div class="card-body" id="reporteContenido">
+              <div style="text-align:center;padding:4rem 2rem">
+                <i class="fa-solid fa-chart-bar" style="font-size:3.5rem;color:var(--color-gray-300);margin-bottom:1rem;display:block"></i>
+                <h3 style="font-family:var(--font-heading);font-size:1.3rem;color:var(--color-dark);margin-bottom:0.5rem">Selecciona un tipo de reporte</h3>
+                <p style="color:var(--color-gray-500);max-width:400px;margin:0 auto">Elige el tipo de reporte, aplica filtros de fecha y presiona <strong>"Generar reporte"</strong> para ver los datos.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.all.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script src="/js/socket-client.js"></script>
+  <script src="/js/dashboard.js"></script>
+  <script>
+    // Exponer funciones globales para onclick en HTML
+    function loadAdminStats()   { return window._loadAdminStats   && window._loadAdminStats(); }
+    function loadUsersTable()   { return window._loadUsersTable   && window._loadUsersTable(); }
+    function changeUserRole(id) { return window.changeUserRole    && window.changeUserRole(id); }
+    function deleteUser(id, n)  { return window.deleteUser        && window.deleteUser(id, n); }
+    function loadPedidosAdmin(e,d,h) { return window._loadPedidosTable && window._loadPedidosTable(e,d,h); }
+    function filtrarPedidos() {
+      const e = document.getElementById('filtroEstadoPedido')?.value || '';
+      const d = document.getElementById('pedidoFechaDesde')?.value  || '';
+      const h = document.getElementById('pedidoFechaHasta')?.value  || '';
+      window._loadPedidosTable && window._loadPedidosTable(e, d, h);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      window.lpDashboard.initAdminDashboard();
+
+      // Filtro de búsqueda de usuarios (client-side)
+      const userSearch = document.getElementById('userSearch');
+      if (userSearch) {
+        userSearch.addEventListener('input', () => {
+          const q = userSearch.value.trim().toLowerCase();
+          document.querySelectorAll('#usersTableBody tr').forEach(row => {
+            row.style.display = (!q || row.textContent.toLowerCase().includes(q)) ? '' : 'none';
+          });
+        });
+      }
+
+      // Filtro de búsqueda de productos (client-side)
+      const productSearch = document.getElementById('productSearch');
+      if (productSearch) {
+        productSearch.addEventListener('input', () => {
+          const q = productSearch.value.trim().toLowerCase();
+          document.querySelectorAll('#productosTableBody tr').forEach(row => {
+            row.style.display = (!q || row.textContent.toLowerCase().includes(q)) ? '' : 'none';
+          });
+        });
+      }
+
+      // Cargar charts cuando se entra al dashboard
+      document.getElementById('linkDashboard')?.addEventListener('click', () => {
+        setTimeout(() => { window._loadDashboardCharts && window._loadDashboardCharts(); }, 50);
+      });
+    });
+  </script>
+</body>
+</html>

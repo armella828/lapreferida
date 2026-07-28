@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mi Cuenta — La Preferida</title>
+  <meta name="description" content="Tu área personal en La Preferida. Explora el catálogo, revisa tus pedidos y gestiona tu perfil." />
+  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    /* Estilos extra para el catálogo del cliente y carrito */
+    .catalog-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+      flex-wrap: wrap;
+    }
+    .product-card.hidden { display: none; }
+    .product-out { opacity: 0.65; }
+    .no-results {
+      grid-column: 1/-1;
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--color-gray-500);
+    }
+    .no-results i { font-size: 3rem; color: var(--color-gray-300); margin-bottom: 1rem; display: block; }
+    .profile-grid { display: grid; grid-template-columns: 1fr 2fr; gap: 1.5rem; }
+    @media(max-width:768px){ .profile-grid { grid-template-columns: 1fr; } }
+
+    /* Cart drawer styles */
+    .cart-drawer {
+      position: fixed; top: 0; right: -420px; width: 380px; max-width: 95vw; height: 100%;
+      background: white; z-index: 2000; box-shadow: -8px 0 32px rgba(0,0,0,0.15);
+      transition: right 0.3s ease; display: flex; flex-direction: column;
+    }
+    .cart-drawer.open { right: 0; }
+    .cart-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 1999; display: none; }
+    .cart-overlay.active { display: block; }
+
+    /* Notif button style for cart button */
+    .notif-btn {
+      position: relative; width: 36px; height: 36px; border-radius: 50%; border: none;
+      background: var(--color-gray-100); cursor: pointer; display: flex; align-items: center;
+      justify-content: center; color: var(--color-gray-500); font-size: 1rem; transition: all var(--transition);
+    }
+    .notif-btn:hover { background: var(--color-gray-200); color: var(--color-primary); }
+    .notif-badge {
+      position: absolute; top: -3px; right: -3px; width: 18px; height: 18px;
+      background: var(--color-secondary, #C49A4A); color: white; border-radius: 50%;
+      font-size: 0.6rem; font-weight: 700; display: none; align-items: center; justify-content: center;
+      border: 2px solid white;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="dashboard-layout">
+
+    <!-- ══════ SIDEBAR ══════ -->
+    <aside class="sidebar" id="sidebar" role="navigation" aria-label="Menú del cliente">
+
+      <div class="sidebar-header">
+        <div class="sidebar-logo" aria-hidden="true">🥖</div>
+        <div class="sidebar-brand">
+          <h2>La Preferida</h2>
+          <span>Mi Cuenta</span>
+        </div>
+      </div>
+
+      <div class="sidebar-user">
+        <div class="sidebar-avatar" id="sidebarAvatar" aria-hidden="true">C</div>
+        <div class="sidebar-user-info">
+          <h4 id="sidebarUserName">Cliente</h4>
+          <span id="sidebarUserRole">Cliente</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <span class="sidebar-section-label">Mi espacio</span>
+        <a class="sidebar-link" data-page="catalogo" id="linkCatalogo">
+          <span class="link-icon"><i class="fa-solid fa-store"></i></span> Catálogo
+        </a>
+        <a class="sidebar-link" data-page="pedidos" id="linkPedidos">
+          <span class="link-icon"><i class="fa-solid fa-box"></i></span> Mis Pedidos
+        </a>
+        <a class="sidebar-link" data-page="favoritos" id="linkFavoritos">
+          <span class="link-icon"><i class="fa-solid fa-heart"></i></span> Favoritos
+        </a>
+        <a class="sidebar-link" data-page="compras" id="linkCompras">
+          <span class="link-icon"><i class="fa-solid fa-file-invoice-dollar"></i></span> Historial Compras
+        </a>
+        <a class="sidebar-link" data-page="perfil" id="linkPerfil">
+          <span class="link-icon"><i class="fa-solid fa-user"></i></span> Mi Perfil
+        </a>
+
+        <span class="sidebar-section-label" style="margin-top:0.5rem">Más</span>
+        <a href="/" class="sidebar-link" id="linkHome">
+          <span class="link-icon"><i class="fa-solid fa-shop"></i></span> Ir a la tienda
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="btn btn-danger btn-sm btn-block" id="logoutBtn">
+          <i class="fa-solid fa-right-from-bracket"></i> Cerrar sesión
+        </button>
+      </div>
+    </aside>
+
+    <!-- Overlay mobile -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- ══════ MAIN ══════ -->
+    <div class="dashboard-main">
+
+      <!-- Topbar -->
+      <header class="dashboard-topbar" role="banner">
+        <div style="display:flex;align-items:center;gap:1rem">
+          <button class="hamburger" id="sidebarToggle" aria-label="Abrir menú lateral" style="display:flex">
+            <span></span><span></span><span></span>
+          </button>
+          <div class="topbar-title">
+            <h1>Mi Cuenta</h1>
+            <p>La Preferida — Tu panadería favorita</p>
+          </div>
+        </div>
+        <div class="topbar-actions" style="display:flex;align-items:center;gap:0.75rem">
+          <!-- Carrito de compras -->
+          <div style="position:relative">
+            <button class="notif-btn" id="cartBtn" aria-label="Carrito de compras" style="background:rgba(123,79,46,0.1);color:var(--color-primary)">
+              <i class="fa-solid fa-cart-shopping"></i>
+              <span class="notif-badge" id="cartBadge">0</span>
+            </button>
+          </div>
+          <span style="font-size:0.875rem;color:var(--color-gray-500)" id="topbarUserName">Cliente</span>
+          <div class="topbar-avatar" id="topbarAvatarIcon" aria-hidden="true">C</div>
+        </div>
+      </header>
+
+      <!-- Content -->
+      <main class="dashboard-content" role="main">
+
+        <!-- ── SECCIÓN: CATÁLOGO ── -->
+        <div class="dashboard-section" id="section-catalogo">
+
+          <!-- Welcome banner -->
+          <div style="background:linear-gradient(135deg,#7B4F2E,#C49A4A);border-radius:var(--radius-lg);padding:1.75rem 2rem;margin-bottom:1.5rem;position:relative;overflow:hidden">
+            <div style="position:absolute;right:1.5rem;top:50%;transform:translateY(-50%);font-size:5rem;opacity:0.12" aria-hidden="true">🎂</div>
+            <p style="color:rgba(255,255,255,0.75);font-size:0.78rem;margin-bottom:0.3rem;text-transform:uppercase;letter-spacing:0.1em">Bienvenido a La Preferida</p>
+            <h2 style="font-family:var(--font-heading);font-size:1.6rem;color:white;margin-bottom:0.4rem">¡Hola, <span id="welcomeName">Cliente</span>! 🎉</h2>
+            <p style="color:rgba(255,255,255,0.75);font-size:0.875rem;margin-bottom:1rem">Descubre nuestros productos artesanales y haz tu pedido.</p>
+            <div style="display:inline-flex;align-items:center;gap:0.5rem;background:rgba(255,255,255,0.15);border-radius:var(--radius-full);padding:0.4rem 1rem;font-size:0.8rem;color:white;border:1px solid rgba(255,255,255,0.2)">
+              <i class="fa-solid fa-gift"></i> 10% de descuento en tu primer pedido — código: <strong>BIENVENIDO10</strong>
+            </div>
+          </div>
+
+          <!-- Toolbar: búsqueda + filtros -->
+          <div class="catalog-toolbar">
+            <div class="search-bar" style="flex:1;min-width:200px;max-width:350px">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <input type="text" class="form-input" id="catalogSearch" placeholder="Buscar producto..." aria-label="Buscar en el catálogo" />
+            </div>
+            <div class="filter-bar" id="categoryFilters" role="list" aria-label="Filtrar por categoría">
+              <button class="btn-category active" data-cat="todos" id="filterTodos">
+                <i class="fa-solid fa-grid-2"></i> Todos
+              </button>
+              <button class="btn-category" data-cat="pan-dulce" id="filterPanDulce">
+                <i class="fa-solid fa-bread-slice"></i> Pan Dulce
+              </button>
+              <button class="btn-category" data-cat="pan-salado" id="filterPanSalado">
+                <i class="fa-solid fa-bread-slice"></i> Pan Salado
+              </button>
+              <button class="btn-category" data-cat="artesanal" id="filterArtesanal">
+                <i class="fa-solid fa-wheat-awn"></i> Artesanal
+              </button>
+              <button class="btn-category" data-cat="reposteria" id="filterReposteria">
+                <i class="fa-solid fa-cookie-bite"></i> Repostería
+              </button>
+            </div>
+          </div>
+
+          <!-- Productos grid -->
+          <div class="products-grid" id="productGrid" role="list" aria-label="Catálogo de productos">
+            <!-- Cargado dinámicamente de la API -->
+            <div style="text-align:center;padding:2rem;color:var(--color-gray-500);grid-column:1/-1">
+              <i class="fa-solid fa-spinner fa-spin" style="font-size:2rem"></i><p style="margin-top:0.5rem">Cargando catálogo...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── SECCIÓN: MIS PEDIDOS ── -->
+        <div class="dashboard-section" id="section-pedidos" style="display:none">
+          <div style="margin-bottom:1.5rem">
+            <h2 style="font-family:var(--font-heading);font-size:1.5rem;color:var(--color-dark)"><i class="fa-solid fa-box"></i> Mis Pedidos</h2>
+            <p style="color:var(--color-gray-500);font-size:0.875rem;margin-top:0.25rem">Historial de tus compras en La Preferida</p>
+          </div>
+
+          <div id="misPedidosContainer">
+            <!-- Pedidos cargados dinámicamente -->
+            <div class="card" style="margin-bottom:1rem">
+              <div class="card-body" style="text-align:center;padding:3rem">
+                <i class="fa-solid fa-spinner fa-spin" style="font-size:2rem;color:var(--color-gray-300);margin-bottom:1rem;display:block"></i>
+                <p>Cargando tus pedidos...</p>
+              </div>
+            </div>
+          </div>
+
+          <div style="background:var(--color-warm-100);border-radius:var(--radius-md);padding:1rem 1.25rem;border:1px solid rgba(196,154,74,0.25);display:flex;align-items:center;gap:0.75rem;margin-top:1.5rem">
+            <i class="fa-solid fa-gift" style="font-size:1.25rem;color:var(--color-secondary)"></i>
+            <span style="font-size:0.875rem;color:var(--color-gray-700)">
+              Tu primer pedido incluye <strong>10% de descuento</strong>. Usa el código <strong>BIENVENIDO10</strong> al momento de pagar.
+            </span>
+          </div>
+        </div>
+
+        <!-- ── SECCIÓN: FAVORITOS ── -->
+        <div class="dashboard-section" id="section-favoritos" style="display:none">
+          <div style="margin-bottom:1.5rem">
+            <h2 style="font-family:var(--font-heading);font-size:1.5rem;color:var(--color-dark)"><i class="fa-solid fa-heart"></i> Mis Favoritos</h2>
+            <p style="color:var(--color-gray-500);font-size:0.875rem;margin-top:0.25rem">Productos que has marcado como favoritos</p>
+          </div>
+          <div class="card">
+            <div class="card-body" style="text-align:center;padding:3rem">
+              <i class="fa-solid fa-heart-crack" style="font-size:3.5rem;color:var(--color-gray-300);margin-bottom:1rem;display:block"></i>
+              <h3 style="font-family:var(--font-heading);font-size:1.5rem;color:var(--color-dark);margin-bottom:0.5rem">Sin favoritos aún</h3>
+              <p style="color:var(--color-gray-500);max-width:350px;margin:0 auto 1.5rem">Navega por el catálogo y toca <strong>❤️</strong> en los productos que más te gusten.</p>
+              <button class="btn btn-primary" onclick="document.getElementById('linkCatalogo').click()" id="goCatalogFavBtn">
+                <i class="fa-solid fa-store"></i> Explorar catálogo
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── SECCIÓN: HISTORIAL DE COMPRAS ── -->
+        <div class="dashboard-section" id="section-compras" style="display:none">
+          <div style="margin-bottom:1.5rem">
+            <h2 style="font-family:var(--font-heading);font-size:1.5rem;color:var(--color-dark)"><i class="fa-solid fa-file-invoice-dollar"></i> Historial de Compras</h2>
+            <p style="color:var(--color-gray-500);font-size:0.875rem;margin-top:0.25rem">Tus ventas confirmadas y facturas</p>
+          </div>
+
+          <div id="misComprasContainer">
+            <div class="card" style="margin-bottom:1rem">
+              <div class="card-body" style="text-align:center;padding:3rem">
+                <i class="fa-solid fa-spinner fa-spin" style="font-size:2rem;color:var(--color-gray-300);margin-bottom:1rem;display:block"></i>
+                <p>Cargando tu historial...</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── SECCIÓN: PERFIL ── -->
+        <div class="dashboard-section" id="section-perfil" style="display:none">
+          <div style="margin-bottom:1.5rem">
+            <h2 style="font-family:var(--font-heading);font-size:1.5rem;color:var(--color-dark)"><i class="fa-solid fa-user-circle"></i> Mi Perfil</h2>
+            <p style="color:var(--color-gray-500);font-size:0.875rem;margin-top:0.25rem">Tu información personal en La Preferida</p>
+          </div>
+
+          <div class="profile-grid">
+            <!-- Avatar card -->
+            <div class="card">
+              <div class="card-body" style="text-align:center;padding:2.5rem">
+                <div style="width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,var(--color-primary),var(--color-secondary));display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:1.75rem;margin:0 auto 1rem" id="profileAvatar" aria-hidden="true">C</div>
+                <h3 style="font-family:var(--font-heading);font-size:1.25rem;color:var(--color-dark)" id="profileName">Cliente</h3>
+                <span class="badge badge-cliente" style="margin-top:0.5rem" id="profileBadge"><i class="fa-solid fa-user"></i> Cliente</span>
+                <div style="margin-top:1.5rem">
+                  <div style="background:var(--color-warm-100);border-radius:var(--radius-md);padding:0.875rem;border:1px solid rgba(196,154,74,0.2)">
+                    <p style="font-size:0.72rem;color:var(--color-gray-500);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.25rem"><i class="fa-solid fa-calendar"></i> Miembro desde</p>
+                    <p style="font-weight:600;color:var(--color-dark);font-size:0.875rem" id="userFecha">—</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Info card -->
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title"><i class="fa-solid fa-id-card"></i> Información Personal</h3>
+              </div>
+              <div class="card-body">
+                <div style="display:grid;gap:1rem">
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+                    <div style="background:var(--color-gray-100);border-radius:var(--radius-md);padding:1rem">
+                      <p style="font-size:0.72rem;color:var(--color-gray-500);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.35rem"><i class="fa-solid fa-envelope"></i> Email</p>
+                      <p style="font-weight:600;color:var(--color-dark);font-size:0.875rem;word-break:break-all" id="userEmail">—</p>
+                    </div>
+                    <div style="background:var(--color-gray-100);border-radius:var(--radius-md);padding:1rem">
+                      <p style="font-size:0.72rem;color:var(--color-gray-500);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.35rem"><i class="fa-solid fa-phone"></i> Teléfono</p>
+                      <p style="font-weight:600;color:var(--color-dark);font-size:0.875rem" id="userTelefono">—</p>
+                    </div>
+                  </div>
+                  <div style="background:var(--color-gray-100);border-radius:var(--radius-md);padding:1rem">
+                    <p style="font-size:0.72rem;color:var(--color-gray-500);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.35rem"><i class="fa-solid fa-tag"></i> Rol en el sistema</p>
+                    <p style="font-weight:600;color:var(--color-dark);font-size:0.875rem" id="userRol">—</p>
+                  </div>
+                  <!-- Beneficios -->
+                  <div style="background:linear-gradient(135deg,rgba(123,79,46,0.06),rgba(196,154,74,0.09));border-radius:var(--radius-md);padding:1.25rem;border:1px solid rgba(196,154,74,0.2)">
+                    <h4 style="font-size:0.875rem;font-weight:700;color:var(--color-dark);margin-bottom:0.875rem"><i class="fa-solid fa-gift"></i> Tus beneficios</h4>
+                    <div style="display:flex;flex-direction:column;gap:0.5rem">
+                      <div style="display:flex;align-items:center;gap:0.5rem;font-size:0.82rem;color:var(--color-gray-700)">
+                        <i class="fa-solid fa-circle-check" style="color:var(--color-success)"></i> 10% descuento en primer pedido
+                      </div>
+                      <div style="display:flex;align-items:center;gap:0.5rem;font-size:0.82rem;color:var(--color-gray-700)">
+                        <i class="fa-solid fa-circle-check" style="color:var(--color-success)"></i> Acceso al catálogo completo
+                      </div>
+                      <div style="display:flex;align-items:center;gap:0.5rem;font-size:0.82rem;color:var(--color-gray-700)">
+                        <i class="fa-solid fa-circle-check" style="color:var(--color-success)"></i> Notificaciones de ofertas especiales
+                      </div>
+                      <div style="display:flex;align-items:center;gap:0.5rem;font-size:0.82rem;color:var(--color-gray-700)">
+                        <i class="fa-solid fa-circle-check" style="color:var(--color-success)"></i> Pedidos en línea en tiempo real
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ══════ CARRITO DRAWER ══════ -->
+  <div class="cart-overlay" id="cartOverlay"></div>
+  <div class="cart-drawer" id="cartDrawer">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:1.25rem 1.5rem;border-bottom:1px solid var(--color-gray-100)">
+      <h3 style="font-family:var(--font-heading);font-size:1.15rem;color:var(--color-dark);margin:0"><i class="fa-solid fa-cart-shopping"></i> Mi Carrito</h3>
+      <button id="cartClose" style="border:none;background:none;font-size:1.2rem;cursor:pointer;color:var(--color-gray-400);transition:color 0.15s" onmouseover="this.style.color='var(--color-error)'" onmouseout="this.style.color='var(--color-gray-400)'"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    
+    <!-- Items -->
+    <div id="carritoItems" style="flex:1;overflow-y:auto;padding:1.5rem">
+      <p style="text-align:center;color:var(--color-gray-400);padding:2rem">Tu carrito está vacío</p>
+    </div>
+    
+    <!-- Footer -->
+    <div style="padding:1.5rem;border-top:1px solid var(--color-gray-100);background:var(--color-gray-50)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+        <span style="font-weight:600;color:var(--color-gray-600)">Total:</span>
+        <span id="carritoTotal" style="font-size:1.35rem;font-weight:800;color:var(--color-primary)">$0.00</span>
+      </div>
+      <div style="margin-bottom:1.25rem">
+        <label for="metodoPago" style="font-size:0.75rem;font-weight:600;color:var(--color-gray-500);text-transform:uppercase;margin-bottom:0.35rem;display:block">Método de Pago</label>
+        <select id="metodoPago" class="form-input" style="font-size:0.82rem;padding:0.5rem">
+          <option value="Efectivo">Efectivo</option>
+          <option value="Transferencia Bancaria">Transferencia Bancaria</option>
+          <option value="Código QR">Código QR</option>
+          <option value="Tarjeta">Tarjeta</option>
+        </select>
+      </div>
+      <div style="margin-bottom:1.25rem">
+        <label for="notasPedido" style="font-size:0.75rem;font-weight:600;color:var(--color-gray-500);text-transform:uppercase;margin-bottom:0.35rem;display:block">Notas para el pedido</label>
+        <textarea id="notasPedido" class="form-input" style="height:60px;resize:none;font-size:0.82rem;padding:0.5rem" placeholder="Ej: Sin cebolla, etc..."></textarea>
+      </div>
+      <button onclick="realizarPedido()" class="btn btn-primary btn-block" style="padding:0.75rem"><i class="fa-solid fa-check"></i> Confirmar Pedido</button>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.all.min.js"></script>
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script src="/js/socket-client.js"></script>
+  <script src="/js/dashboard.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      window.lpDashboard.initClienteDashboard();
+
+      // Sincronizar avatar
+      const session = JSON.parse(localStorage.getItem('lp_user') || '{}');
+      if (session && session.nombre) {
+        const initial = session.nombre.charAt(0).toUpperCase();
+        const el = document.getElementById('topbarAvatarIcon');
+        if (el) el.textContent = initial;
+        const pa = document.getElementById('profileAvatar');
+        if (pa) pa.textContent = initial;
+        const pn = document.getElementById('profileName');
+        if (pn) pn.textContent = `${session.nombre} ${session.apellido || ''}`;
+      }
+
+      // Control de Carrito Drawer
+      const cartBtn = document.getElementById('cartBtn');
+      const cartDrawer = document.getElementById('cartDrawer');
+      const cartOverlay = document.getElementById('cartOverlay');
+      const cartClose = document.getElementById('cartClose');
+
+      if (cartBtn && cartDrawer && cartOverlay) {
+        cartBtn.addEventListener('click', () => {
+          cartDrawer.classList.add('open');
+          cartOverlay.classList.add('active');
+        });
+        const closeCart = () => {
+          cartDrawer.classList.remove('open');
+          cartOverlay.classList.remove('active');
+        };
+        cartClose.addEventListener('click', closeCart);
+        cartOverlay.addEventListener('click', closeCart);
+      }
+
+      // ── Búsqueda + Filtros del catálogo ──
+      const searchInput   = document.getElementById('catalogSearch');
+      const filterBtns    = document.querySelectorAll('#categoryFilters .btn-category');
+      let activeCategory  = 'todos';
+
+      function filterCatalog() {
+        const query = searchInput ? searchInput.value.trim().toLowerCase() : '';
+        const cards = document.querySelectorAll('#productGrid .product-card');
+        const noResults = document.getElementById('noResults');
+        let visible = 0;
+
+        cards.forEach(card => {
+          const cat  = card.dataset.cat || '';
+          const name = card.dataset.name || '';
+          const matchCat  = activeCategory === 'todos' || cat === activeCategory;
+          const matchText = !query || name.includes(query);
+
+          if (matchCat && matchText) {
+            card.classList.remove('hidden');
+            visible++;
+          } else {
+            card.classList.add('hidden');
+          }
+        });
+
+        if (noResults) {
+          noResults.classList.toggle('d-none', visible > 0);
+        }
+      }
+
+      if (searchInput) {
+        searchInput.addEventListener('input', filterCatalog);
+      }
+
+      filterBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          filterBtns.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          activeCategory = btn.dataset.cat;
+          filterCatalog();
+        });
+      });
+    });
+  </script>
+</body>
+</html>

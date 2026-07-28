@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Empleado — La Preferida</title>
+  <meta name="description" content="Panel de trabajo del empleado de La Preferida. Gestiona pedidos, productos y tareas del día." />
+  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    /* Notif panel styles */
+    .notif-wrapper { position: relative; }
+    .notif-btn {
+      position: relative; width: 36px; height: 36px; border-radius: 50%; border: none;
+      background: var(--color-gray-100); cursor: pointer; display: flex; align-items: center;
+      justify-content: center; color: var(--color-gray-500); font-size: 1rem; transition: all var(--transition);
+    }
+    .notif-btn:hover { background: var(--color-gray-200); color: var(--color-primary); }
+    .notif-badge {
+      position: absolute; top: -3px; right: -3px; width: 18px; height: 18px;
+      background: var(--color-error, #E74C3C); color: white; border-radius: 50%;
+      font-size: 0.6rem; font-weight: 700; display: none; align-items: center; justify-content: center;
+      border: 2px solid white;
+    }
+    .notif-panel {
+      position: absolute; top: calc(100% + 10px); right: 0; width: 320px; max-height: 420px;
+      background: var(--color-white); border-radius: var(--radius-lg); box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+      border: 1px solid var(--color-gray-100); z-index: 1000; display: none; flex-direction: column; overflow: hidden;
+    }
+    .notif-panel.open { display: flex; }
+    .notif-header { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1rem 0.75rem; border-bottom: 1px solid var(--color-gray-100); }
+    .notif-list { overflow-y: auto; flex: 1; }
+    .role-select {
+      padding: 0.35rem 0.6rem; font-size: 0.8rem; border-radius: var(--radius-md);
+      border: 1.5px solid var(--color-gray-300); background: var(--color-white);
+      color: var(--color-dark); cursor: pointer; font-family: var(--font-body);
+      outline: none; transition: border-color var(--transition);
+    }
+    .role-select:focus { border-color: var(--color-primary); }
+  </style>
+</head>
+<body>
+
+  <div class="dashboard-layout">
+
+    <!-- ══════ SIDEBAR ══════ -->
+    <aside class="sidebar" id="sidebar" role="navigation" aria-label="Menú de empleado">
+
+      <div class="sidebar-header">
+        <div class="sidebar-logo" aria-hidden="true">🥖</div>
+        <div class="sidebar-brand">
+          <h2>La Preferida</h2>
+          <span>Panel Empleado</span>
+        </div>
+      </div>
+
+      <div class="sidebar-user">
+        <div class="sidebar-avatar" id="sidebarAvatar" aria-hidden="true">E</div>
+        <div class="sidebar-user-info">
+          <h4 id="sidebarUserName">Empleado</h4>
+          <span id="sidebarUserRole">Empleado</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <span class="sidebar-section-label">Mi trabajo</span>
+        <a class="sidebar-link active" data-page="overview" id="linkOverview">
+          <span class="link-icon" aria-hidden="true">🏠</span> Resumen del Día
+        </a>
+        <a class="sidebar-link" data-page="pedidos" id="linkPedidos">
+          <span class="link-icon" aria-hidden="true">📦</span> Pedidos
+        </a>
+        <a class="sidebar-link" data-page="productos" id="linkProductos">
+          <span class="link-icon" aria-hidden="true">🍰</span> Productos
+        </a>
+        <a class="sidebar-link" data-page="tareas" id="linkTareas">
+          <span class="link-icon" aria-hidden="true">✅</span> Mis Tareas
+        </a>
+
+        <span class="sidebar-section-label" style="margin-top:0.5rem">Mi cuenta</span>
+        <a class="sidebar-link" data-page="perfil" id="linkPerfil">
+          <span class="link-icon" aria-hidden="true">👤</span> Mi Perfil
+        </a>
+        <a href="/" class="sidebar-link" id="linkHome">
+          <span class="link-icon" aria-hidden="true">🏪</span> Ir al sitio
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="btn btn-danger btn-sm btn-block" id="logoutBtn">
+          🚪 Cerrar sesión
+        </button>
+      </div>
+    </aside>
+
+    <!-- Overlay mobile -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- ══════ MAIN ══════ -->
+    <div class="dashboard-main">
+
+      <!-- Topbar -->
+      <header class="dashboard-topbar" role="banner">
+        <div style="display:flex;align-items:center;gap:1rem">
+          <button class="hamburger" id="sidebarToggle" aria-label="Abrir menú lateral" style="display:flex">
+            <span></span><span></span><span></span>
+          </button>
+          <div class="topbar-title">
+            <h1>Panel del Empleado</h1>
+            <p id="todayDate">Cargando fecha...</p>
+          </div>
+        </div>
+        <div class="topbar-actions" style="display:flex;align-items:center;gap:0.75rem">
+          <span style="font-size:0.875rem;color:var(--color-gray-500)" id="topbarUserName">Empleado</span>
+          <!-- Notificaciones -->
+          <div class="notif-wrapper" id="notifWrapper">
+            <button class="notif-btn" id="notifBtn" aria-label="Notificaciones">
+              <i class="fa-solid fa-bell"></i>
+              <span class="notif-badge" id="notifBadge">0</span>
+            </button>
+            <div class="notif-panel" id="notifPanel">
+              <div class="notif-header">
+                <h4 style="font-size:0.9rem;font-weight:700;color:var(--color-dark)"><i class="fa-solid fa-bell"></i> Notificaciones</h4>
+                <div style="display:flex;gap:0.5rem">
+                  <button id="notifClear" style="font-size:0.72rem;border:none;background:none;color:var(--color-gray-500);cursor:pointer">Limpiar</button>
+                  <button id="notifClose" style="border:none;background:none;cursor:pointer;color:var(--color-gray-400)"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+              </div>
+              <div class="notif-list" id="notifList">
+                <div style="text-align:center;padding:2rem;color:var(--color-gray-400)">
+                  <i class="fa-solid fa-bell-slash" style="font-size:2rem;display:block;margin-bottom:0.5rem"></i>Sin notificaciones
+                </div>
+              </div>
+            </div>
+          </div>
+          <div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#8B5E3C,#D4A853);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:0.85rem" aria-hidden="true" id="topbarAvatar">E</div>
+        </div>
+      </header>
+
+      <!-- Content -->
+      <main class="dashboard-content" role="main">
+
+        <!-- ── SECCIÓN: OVERVIEW ── -->
+        <div class="dashboard-section" id="section-overview">
+          
+          <div style="background:linear-gradient(135deg,#3D2314,#8B5E3C);border-radius:var(--radius-lg);padding:2rem;margin-bottom:1.5rem;position:relative;overflow:hidden">
+            <div style="position:absolute;right:1.5rem;top:50%;transform:translateY(-50%);font-size:5rem;opacity:0.15" aria-hidden="true">🥐</div>
+            <p style="color:rgba(255,255,255,0.7);font-size:0.85rem;margin-bottom:0.35rem;text-transform:uppercase;letter-spacing:0.1em">Bienvenido de vuelta</p>
+            <h2 style="font-family:var(--font-heading);font-size:1.75rem;color:white;margin-bottom:0.5rem">¡Buen día, <span id="welcomeName">Empleado</span>! 👋</h2>
+            <p style="color:rgba(255,255,255,0.7);font-size:0.9rem">Aquí está el resumen de tus actividades del día.</p>
+          </div>
+
+          <!-- Stats del día -->
+          <div class="stats-grid" style="margin-bottom:1.5rem" role="list" aria-label="Estadísticas del día">
+            <div class="stat-card" role="listitem">
+              <div class="stat-icon brown" aria-hidden="true">📦</div>
+              <div class="stat-info">
+                <h3 id="statPedidosHoy">0</h3>
+                <p>Pedidos Hoy</p>
+              </div>
+            </div>
+            <div class="stat-card" role="listitem">
+              <div class="stat-icon gold" aria-hidden="true">⏳</div>
+              <div class="stat-info">
+                <h3 id="statEnProceso">0</h3>
+                <p>En Proceso</p>
+              </div>
+            </div>
+            <div class="stat-card" role="listitem">
+              <div class="stat-icon green" aria-hidden="true">✅</div>
+              <div class="stat-info">
+                <h3 id="statCompletados">0</h3>
+                <p>Completados</p>
+              </div>
+            </div>
+            <div class="stat-card" role="listitem">
+              <div class="stat-icon blue" aria-hidden="true">🔥</div>
+              <div class="stat-info">
+                <h3 id="statEnHorno">0</h3>
+                <p>En Horno</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="content-grid">
+            <!-- Pedidos recientes -->
+            <div class="card">
+              <div class="card-header">
+                <h3 class="card-title">📦 Pedidos del Día</h3>
+              </div>
+              <div class="card-body" style="padding:0">
+                <div class="table-wrapper" style="border:none">
+                  <table class="table" aria-label="Pedidos del día">
+                    <thead>
+                      <tr><th>#</th><th>Productos</th><th>Cliente</th><th>Estado</th><th>Acción</th></tr>
+                    </thead>
+                    <tbody id="pedidosHoyBody">
+                      <tr><td colspan="5" style="text-align:center;color:var(--color-gray-500);padding:2rem"><i class="fa-solid fa-spinner fa-spin"></i> Cargando...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- Panel lateral -->
+            <div style="display:flex;flex-direction:column;gap:1.25rem">
+              <!-- Tareas del día -->
+              <div class="card">
+                <div class="card-header">
+                  <h3 class="card-title">✅ Tareas del Día</h3>
+                </div>
+                <div class="card-body">
+                  <div style="display:flex;flex-direction:column;gap:0.75rem">
+                    <label style="display:flex;align-items:center;gap:0.75rem;cursor:pointer;font-size:0.875rem">
+                      <input type="checkbox" checked style="accent-color:var(--color-primary)" /> 
+                      <span style="text-decoration:line-through;color:var(--color-gray-300)">Preparar masa madre</span>
+                    </label>
+                    <label style="display:flex;align-items:center;gap:0.75rem;cursor:pointer;font-size:0.875rem">
+                      <input type="checkbox" checked style="accent-color:var(--color-primary)" />
+                      <span style="text-decoration:line-through;color:var(--color-gray-300)">Hornear croissants</span>
+                    </label>
+                    <label style="display:flex;align-items:center;gap:0.75rem;cursor:pointer;font-size:0.875rem">
+                      <input type="checkbox" style="accent-color:var(--color-primary)" />
+                      <span>Decorar torta de chocolate</span>
+                    </label>
+                    <label style="display:flex;align-items:center;gap:0.75rem;cursor:pointer;font-size:0.875rem">
+                      <input type="checkbox" style="accent-color:var(--color-primary)" />
+                      <span>Limpieza del área de producción</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Temperatura del horno -->
+              <div class="card">
+                <div class="card-header">
+                  <h3 class="card-title">🌡️ Estado del Horno</h3>
+                </div>
+                <div class="card-body">
+                  <div style="text-align:center">
+                    <div style="font-size:2.5rem;font-weight:800;color:var(--color-primary);font-family:var(--font-heading)">185°C</div>
+                    <p style="font-size:0.8rem;color:var(--color-gray-500);margin-top:0.25rem">Temperatura actual</p>
+                    <div style="margin-top:1rem;background:var(--color-gray-100);border-radius:var(--radius-full);height:8px;overflow:hidden">
+                      <div style="width:72%;height:100%;background:linear-gradient(90deg,#8B5E3C,#D4A853);border-radius:var(--radius-full)"></div>
+                    </div>
+                    <p style="font-size:0.75rem;color:var(--color-gray-500);margin-top:0.35rem">72% de capacidad</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── SECCIÓN: PEDIDOS ── -->
+        <div class="dashboard-section" id="section-pedidos" style="display:none">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1.5rem;flex-wrap:wrap;gap:0.75rem">
+            <div>
+              <h2 style="font-family:var(--font-heading);font-size:1.5rem;color:var(--color-dark)"><i class="fa-solid fa-box"></i> Gestión de Pedidos</h2>
+              <p style="color:var(--color-gray-500);font-size:0.875rem;margin-top:0.25rem">Todos los pedidos registrados</p>
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="loadPedidosEmpleado()"><i class="fa-solid fa-rotate"></i> Actualizar</button>
+          </div>
+          <div class="card">
+            <div class="card-body" style="padding:0">
+              <div class="table-wrapper" style="border:none">
+                <table class="table" aria-label="Todos los pedidos">
+                  <thead>
+                    <tr><th>#</th><th>Productos</th><th>Cliente</th><th>Estado</th><th>Acción</th></tr>
+                  </thead>
+                  <tbody id="pedidosEmpleadoBody">
+                    <tr><td colspan="5" style="text-align:center;color:var(--color-gray-500);padding:2rem"><i class="fa-solid fa-spinner fa-spin"></i> Cargando...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── SECCIÓN: PRODUCTOS ── -->
+        <div class="dashboard-section" id="section-productos" style="display:none">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1.5rem;flex-wrap:wrap;gap:0.75rem">
+            <div>
+              <h2 style="font-family:var(--font-heading);font-size:1.5rem;color:var(--color-dark)">Catálogo de Productos</h2>
+              <p style="color:var(--color-gray-500);font-size:0.875rem;margin-top:0.25rem">Productos disponibles en producción y stock actual</p>
+            </div>
+            <button class="btn btn-outline btn-sm" id="btnUpdateProducts"><i class="fa-solid fa-rotate"></i> Actualizar</button>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:1rem" id="productosEmpleadoGrid">
+            <!-- Cargados dinámicamente -->
+            <div style="text-align:center;padding:2rem;color:var(--color-gray-500);grid-column:1/-1"><i class="fa-solid fa-spinner fa-spin"></i> Cargando...</div>
+          </div>
+        </div>
+
+        <!-- ── SECCIÓN: TAREAS ── -->
+        <div class="dashboard-section" id="section-tareas" style="display:none">
+          <div style="margin-bottom:1.5rem">
+            <h2 style="font-family:var(--font-heading);font-size:1.5rem;color:var(--color-dark)">Mis Tareas</h2>
+            <p style="color:var(--color-gray-500);font-size:0.875rem;margin-top:0.25rem">Lista completa de tareas asignadas</p>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3 class="card-title">Tareas del día — <span id="tareasFecha"></span></h3></div>
+            <div class="card-body">
+              <div style="display:flex;flex-direction:column;gap:1rem" id="tareasLista">
+                <!-- Se generan dinámicamente -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── SECCIÓN: PERFIL ── -->
+        <div class="dashboard-section" id="section-perfil" style="display:none">
+          <div style="margin-bottom:1.5rem">
+            <h2 style="font-family:var(--font-heading);font-size:1.5rem;color:var(--color-dark)">Mi Perfil</h2>
+            <p style="color:var(--color-gray-500);font-size:0.875rem;margin-top:0.25rem">Tu información personal</p>
+          </div>
+          <div class="card">
+            <div class="card-body" style="text-align:center;padding:2.5rem">
+              <div style="width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,#8B5E3C,#D4A853);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:1.75rem;margin:0 auto 1rem" id="profileAvatar" aria-hidden="true">E</div>
+              <h3 style="font-family:var(--font-heading);font-size:1.5rem;color:var(--color-dark)" id="profileName">Empleado</h3>
+              <span class="badge badge-empleado" style="margin-top:0.5rem">Empleado</span>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.all.min.js"></script>
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <script src="/js/socket-client.js"></script>
+  <script src="/js/dashboard.js"></script>
+  <script>
+    function loadPedidosEmpleado() { return window._loadPedidosEmpleado && window._loadPedidosEmpleado(); }
+    
+    async function loadProductosEmpleado() {
+      try {
+        const token = localStorage.getItem('lp_token');
+        const res = await fetch('/api/productos', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await res.json();
+        if (!data.success) return;
+        const container = document.getElementById('productosEmpleadoGrid');
+        if (!container) return;
+        
+        container.innerHTML = data.productos.map(p => {
+          let stockStatus = '✅ Disponible';
+          let stockClass = 'background:var(--color-success-light);color:#1e8449';
+          let icon = '🥖';
+          if (p.categoria === 'reposteria') icon = '🍰';
+          else if (p.categoria === 'pan-dulce') icon = '🍩';
+          
+          if (p.stock === 0) {
+            stockStatus = '❌ Sin stock';
+            stockClass = 'background:var(--color-error-light);color:var(--color-error)';
+          } else if (p.stock <= 5) {
+            stockStatus = '⚡ Bajo stock';
+            stockClass = 'background:var(--color-warning-light);color:#b7770d';
+          }
+          return `
+            <div class="card" style="text-align:center">
+              <div class="card-body">
+                <div style="font-size:3rem;margin-bottom:0.75rem">${icon}</div>
+                <h3 style="font-family:var(--font-heading);font-size:1rem;margin-bottom:0.25rem">${p.nombre}</h3>
+                <p style="font-size:0.8rem;color:var(--color-gray-500)">Stock: <strong>${p.stock} unidades</strong></p>
+                <span class="badge" style="${stockClass};margin-top:0.5rem">${stockStatus}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      window.lpDashboard.initEmpleadoDashboard();
+
+      // Fecha actual
+      const now = new Date();
+      const opts = { weekday:'long', year:'numeric', month:'long', day:'numeric' };
+      const dateStr = now.toLocaleDateString('es-ES', opts);
+      const todayDate = document.getElementById('todayDate');
+      if (todayDate) todayDate.textContent = dateStr.charAt(0).toUpperCase() + dateStr.slice(1);
+
+      const tareasFecha = document.getElementById('tareasFecha');
+      if (tareasFecha) tareasFecha.textContent = now.toLocaleDateString('es-ES', { day:'numeric', month:'long', year:'numeric' });
+
+      // Generar tareas de ejemplo
+      const tareas = [
+        { texto: 'Preparar masa madre para mañana', completada: true, prioridad: 'alta' },
+        { texto: 'Hornear 50 croissants', completada: true, prioridad: 'alta' },
+        { texto: 'Decorar torta de chocolate', completada: false, prioridad: 'alta' },
+        { texto: 'Preparar pedido especial de boda', completada: false, prioridad: 'media' },
+        { texto: 'Inventariar ingredientes del almacén', completada: false, prioridad: 'media' },
+        { texto: 'Limpieza del área de producción', completada: false, prioridad: 'baja' },
+        { texto: 'Revisar pedidos para mañana', completada: false, prioridad: 'baja' },
+      ];
+
+      const colores = { alta: 'var(--color-error)', media: 'var(--color-warning)', baja: 'var(--color-success)' };
+      const lista = document.getElementById('tareasLista');
+      if (lista) {
+        lista.innerHTML = tareas.map(t => `
+          <label style="display:flex;align-items:center;gap:1rem;padding:0.875rem;border-radius:var(--radius-md);background:var(--color-gray-100);cursor:pointer;transition:background 0.15s" onmouseover="this.style.background='var(--color-accent)'" onmouseout="this.style.background='var(--color-gray-100)'">
+            <input type="checkbox" ${t.completada ? 'checked' : ''} style="accent-color:var(--color-primary);width:18px;height:18px;flex-shrink:0" />
+            <span style="flex:1;font-size:0.875rem;${t.completada ? 'text-decoration:line-through;color:var(--color-gray-300)' : 'color:var(--color-dark)'}">${t.texto}</span>
+            <span style="font-size:0.7rem;font-weight:700;color:${colores[t.prioridad]};text-transform:uppercase;letter-spacing:0.05em;background:${colores[t.prioridad]}20;padding:0.2rem 0.6rem;border-radius:999px">${t.prioridad}</span>
+          </label>
+        `).join('');
+      }
+
+      // Cargar productos
+      loadProductosEmpleado();
+      document.getElementById('linkProductos')?.addEventListener('click', loadProductosEmpleado);
+      document.getElementById('btnUpdateProducts')?.addEventListener('click', loadProductosEmpleado);
+    });
+  </script>
+</body>
+</html>

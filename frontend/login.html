@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Iniciar Sesión — La Preferida</title>
+  <meta name="description" content="Inicia sesión en La Preferida para acceder a pedidos, ofertas exclusivas y tu cuenta personal." />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+
+  <main class="auth-page" role="main">
+
+    <!-- ── Left Panel ── -->
+    <aside class="auth-left" aria-hidden="true">
+      <div class="auth-left-content">
+        <div class="auth-logo">🥖</div>
+        <h1>La Preferida</h1>
+        <p class="tagline">Panadería & Repostería</p>
+
+        <ul class="auth-features">
+          <li>
+            <span>🌾</span>
+            <span>Ingredientes 100% naturales y frescos</span>
+          </li>
+          <li>
+            <span>🔥</span>
+            <span>Pan horneado fresco cada mañana</span>
+          </li>
+          <li>
+            <span>💝</span>
+            <span>Pedidos personalizados para tus eventos</span>
+          </li>
+          <li>
+            <span>⭐</span>
+            <span>Más de 10,000 clientes satisfechos</span>
+          </li>
+        </ul>
+      </div>
+    </aside>
+
+    <!-- ── Right Panel (Form) ── -->
+    <div class="auth-right">
+      <div class="auth-card">
+
+        <div class="auth-card-header">
+          <div style="margin-bottom:1.25rem">
+            <a href="/" style="display:inline-flex;align-items:center;gap:0.5rem;color:var(--color-gray-500);font-size:0.875rem;font-weight:500;text-decoration:none;transition:color 0.2s" id="backHomeLink">
+              ← Volver al inicio
+            </a>
+          </div>
+          <h2>¡Bienvenido de vuelta!</h2>
+          <p>Ingresa tus credenciales para acceder a tu cuenta</p>
+        </div>
+
+        <!-- Alert container -->
+        <div id="loginAlert" role="alert" aria-live="polite"></div>
+
+        <form id="loginForm" novalidate>
+
+          <div class="form-group">
+            <label class="form-label" for="email">Correo electrónico</label>
+            <div class="input-wrapper">
+              <span class="input-icon" aria-hidden="true">✉️</span>
+              <input
+                type="email"
+                id="email"
+                name="email"
+                class="form-input"
+                placeholder="tucorreo@ejemplo.com"
+                autocomplete="email"
+                required
+              />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="contrasena">Contraseña</label>
+            <div class="input-wrapper">
+              <span class="input-icon" aria-hidden="true">🔒</span>
+              <input
+                type="password"
+                id="contrasena"
+                name="contrasena"
+                class="form-input"
+                placeholder="Tu contraseña"
+                autocomplete="current-password"
+                required
+              />
+              <button type="button" class="toggle-password" data-target="contrasena" aria-label="Mostrar contraseña" id="togglePass">👁️</button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block btn-lg" id="loginBtn" style="margin-top:0.5rem">
+            🔑 Iniciar Sesión
+          </button>
+
+        </form>
+
+        <div class="auth-divider">
+          <span>o</span>
+        </div>
+
+        <!-- Demo credentials hint -->
+        <div style="background:var(--color-accent);border-radius:var(--radius-md);padding:1rem;margin-bottom:1rem;border:1px solid rgba(139,94,60,0.15)">
+          <p style="font-size:0.78rem;font-weight:600;color:var(--color-primary);margin-bottom:0.5rem">🔑 Credenciales de prueba (Admin):</p>
+          <p style="font-size:0.78rem;color:var(--color-gray-700);font-family:monospace">admin@lapreferida.com</p>
+          <p style="font-size:0.78rem;color:var(--color-gray-700);font-family:monospace">Admin123!</p>
+        </div>
+
+        <p class="auth-footer-text">
+          ¿No tienes una cuenta? 
+          <a href="/register.html" id="goRegisterLink">Regístrate gratis</a>
+        </p>
+
+        <p class="auth-footer-text" style="margin-top:0.5rem;font-size:0.78rem">
+          <a href="/" id="homeLink2" style="color:var(--color-gray-500)">← Volver a la página principal</a>
+        </p>
+
+      </div>
+    </div>
+
+  </main>
+
+  <script src="/js/auth.js"></script>
+</body>
+</html>
