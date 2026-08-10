@@ -84,13 +84,11 @@
         <a href="/" class="sidebar-link" id="linkHome">
           <span class="link-icon" aria-hidden="true">🏪</span> Ir al sitio
         </a>
-      </nav>
 
-      <div class="sidebar-footer">
-        <button class="btn btn-danger btn-sm btn-block" id="logoutBtn">
+        <button class="btn btn-danger btn-sm btn-block" id="logoutBtn" style="margin-top:0.5rem">
           🚪 Cerrar sesión
         </button>
-      </div>
+      </nav>
     </aside>
 
     <!-- Overlay mobile -->
@@ -187,15 +185,16 @@
             <div class="card">
               <div class="card-header">
                 <h3 class="card-title">📦 Pedidos del Día</h3>
+                <button class="btn btn-primary btn-sm" onclick="abrirModalMostrador()" style="margin-left:auto"><i class="fa-solid fa-bag-shopping"></i> Mostrador</button>
               </div>
               <div class="card-body" style="padding:0">
                 <div class="table-wrapper" style="border:none">
                   <table class="table" aria-label="Pedidos del día">
                     <thead>
-                      <tr><th>#</th><th>Productos</th><th>Cliente</th><th>Estado</th><th>Acción</th></tr>
+                      <tr><th>#</th><th>Productos</th><th>Cliente</th><th>Entrega</th><th>Estado</th><th>Acción</th></tr>
                     </thead>
                     <tbody id="pedidosHoyBody">
-                      <tr><td colspan="5" style="text-align:center;color:var(--color-gray-500);padding:2rem"><i class="fa-solid fa-spinner fa-spin"></i> Cargando...</td></tr>
+                      <tr><td colspan="6" style="text-align:center;color:var(--color-gray-500);padding:2rem"><i class="fa-solid fa-spinner fa-spin"></i> Cargando...</td></tr>
                     </tbody>
                   </table>
                 </div>
@@ -258,6 +257,7 @@
               <h2 style="font-family:var(--font-heading);font-size:1.5rem;color:var(--color-dark)"><i class="fa-solid fa-box"></i> Gestión de Pedidos</h2>
               <p style="color:var(--color-gray-500);font-size:0.875rem;margin-top:0.25rem">Todos los pedidos registrados</p>
             </div>
+            <button class="btn btn-primary btn-sm" onclick="abrirModalMostrador()"><i class="fa-solid fa-bag-shopping"></i> Pedido de Mostrador</button>
             <button class="btn btn-outline btn-sm" onclick="loadPedidosEmpleado()"><i class="fa-solid fa-rotate"></i> Actualizar</button>
           </div>
           <div class="card">
@@ -265,10 +265,10 @@
               <div class="table-wrapper" style="border:none">
                 <table class="table" aria-label="Todos los pedidos">
                   <thead>
-                    <tr><th>#</th><th>Productos</th><th>Cliente</th><th>Estado</th><th>Acción</th></tr>
+                    <tr><th>#</th><th>Productos</th><th>Cliente</th><th>Entrega</th><th>Estado</th><th>Acción</th></tr>
                   </thead>
                   <tbody id="pedidosEmpleadoBody">
-                    <tr><td colspan="5" style="text-align:center;color:var(--color-gray-500);padding:2rem"><i class="fa-solid fa-spinner fa-spin"></i> Cargando...</td></tr>
+                    <tr><td colspan="6" style="text-align:center;color:var(--color-gray-500);padding:2rem"><i class="fa-solid fa-spinner fa-spin"></i> Cargando...</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -285,7 +285,7 @@
             </div>
             <button class="btn btn-outline btn-sm" id="btnUpdateProducts"><i class="fa-solid fa-rotate"></i> Actualizar</button>
           </div>
-          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:1rem" id="productosEmpleadoGrid">
+          <div class="products-grid" id="productosEmpleadoGrid" role="list">
             <!-- Cargados dinámicamente -->
             <div style="text-align:center;padding:2rem;color:var(--color-gray-500);grid-column:1/-1"><i class="fa-solid fa-spinner fa-spin"></i> Cargando...</div>
           </div>
@@ -326,13 +326,61 @@
     </div>
   </div>
 
+  <!-- ── MODAL: VENTA PRESENCIAL EN CAJA ── -->
+  <div id="modalMostrador" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.55);align-items:center;justify-content:center;padding:1rem">
+    <div style="background:white;border-radius:16px;max-width:680px;width:100%;max-height:92vh;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,0.3)">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:1.25rem 1.5rem;border-bottom:1px solid var(--color-gray-100,#F0E9E3)">
+        <h3 style="margin:0;font-family:var(--font-heading);font-size:1.15rem;color:var(--color-dark)"><i class="fa-solid fa-bag-shopping" style="color:var(--color-primary);margin-right:0.4rem"></i> Venta Presencial</h3>
+        <button onclick="cerrarModalMostrador()" style="border:none;background:none;font-size:1.2rem;cursor:pointer;color:var(--color-gray-400)"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div style="flex:1;overflow-y:auto;padding:1.5rem">
+        <!-- Selección rápida de producto -->
+        <label style="font-size:0.72rem;font-weight:600;color:var(--color-gray-500);text-transform:uppercase;margin-bottom:0.35rem;display:block">Selección Rápida en Caja</label>
+        <div style="display:flex;gap:0.6rem;flex-wrap:wrap;margin-bottom:1.25rem">
+          <select id="mostradorProducto" class="form-input" style="flex:1;min-width:200px;font-size:0.85rem;padding:0.6rem"></select>
+          <input type="number" id="mostradorCantidad" class="form-input" value="1" min="1" style="width:88px;font-size:0.85rem;padding:0.6rem" />
+          <button class="btn btn-primary btn-sm" onclick="agregarItemMostrador()" style="white-space:nowrap"><i class="fa-solid fa-plus"></i> Agregar</button>
+        </div>
+
+        <!-- Carrito de la sesión actual -->
+        <div id="mostradorItems" style="display:flex;flex-direction:column;gap:0.5rem;margin-bottom:1.25rem"></div>
+
+        <!-- Selección de cliente -->
+        <label style="font-size:0.72rem;font-weight:600;color:var(--color-gray-500);text-transform:uppercase;margin-bottom:0.35rem;display:block">Cliente</label>
+        <select id="mostradorCliente" class="form-input" style="font-size:0.85rem;padding:0.6rem;margin-bottom:1.25rem">
+          <option value="">👤 Público General</option>
+        </select>
+
+        <!-- Método de pago -->
+        <label style="font-size:0.72rem;font-weight:600;color:var(--color-gray-500);text-transform:uppercase;margin-bottom:0.35rem;display:block">Método de Pago</label>
+        <select id="mostradorPago" class="form-input" style="font-size:0.85rem;padding:0.6rem;margin-bottom:1.25rem">
+          <option value="Efectivo">💵 Efectivo</option>
+          <option value="Código QR">📱 Código QR</option>
+          <option value="Tarjeta">💳 Tarjeta</option>
+          <option value="Transferencia">🏦 Transferencia</option>
+        </select>
+
+        <!-- Notas -->
+        <label style="font-size:0.72rem;font-weight:600;color:var(--color-gray-500);text-transform:uppercase;margin-bottom:0.35rem;display:block">Notas (opcional)</label>
+        <textarea id="mostradorNotas" class="form-input" style="height:52px;resize:none;font-size:0.85rem;padding:0.6rem" placeholder="Ej: cambio de Bs. 50, sin bolsa..."></textarea>
+      </div>
+
+      <div style="padding:1.25rem 1.5rem;border-top:1px solid var(--color-gray-100,#F0E9E3)">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+          <span style="font-size:0.9rem;color:var(--color-gray-500)">Total a cobrar</span>
+          <span id="mostradorTotal" style="font-weight:800;font-size:1.35rem;color:var(--color-primary)">Bs. 0.00</span>
+        </div>
+        <button class="btn btn-primary" onclick="confirmarVentaMostrador()" style="width:100%"><i class="fa-solid fa-circle-check"></i> Cobrar</button>
+      </div>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.all.min.js"></script>
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
   <script src="/js/socket-client.js"></script>
   <script src="/js/dashboard.js"></script>
   <script>
-    function loadPedidosEmpleado() { return window._loadPedidosEmpleado && window._loadPedidosEmpleado(); }
-    
     async function loadProductosEmpleado() {
       try {
         const token = localStorage.getItem('lp_token');
@@ -345,34 +393,270 @@
         if (!container) return;
         
         container.innerHTML = data.productos.map(p => {
-          let stockStatus = '✅ Disponible';
-          let stockClass = 'background:var(--color-success-light);color:#1e8449';
-          let icon = '🥖';
-          if (p.categoria === 'reposteria') icon = '🍰';
-          else if (p.categoria === 'pan-dulce') icon = '🍩';
-          
-          if (p.stock === 0) {
-            stockStatus = '❌ Sin stock';
-            stockClass = 'background:var(--color-error-light);color:var(--color-error)';
-          } else if (p.stock <= 5) {
-            stockStatus = '⚡ Bajo stock';
-            stockClass = 'background:var(--color-warning-light);color:#b7770d';
-          }
+          const tagConfig = { 'pan-dulce': { label: '🔥 Popular', class: '' }, 'pan-salado': { label: '❤️ Favorito', class: '' }, artesanal: { label: '🌿 Artesanal', class: '' }, reposteria: { label: '⭐ Especial', class: '' } };
+          const tag = tagConfig[p.categoria] || { label: '🥖 Nuevo' };
+          const sinStock = p.stock === 0;
+
+          let stockStatus = `<span class="badge" style="background:rgba(46,125,82,0.12);color:#2E7D52"><i class="fa-solid fa-check"></i> ${p.stock} ud.</span>`;
+          if (sinStock) stockStatus = `<span class="badge" style="background:rgba(231,76,60,0.12);color:#E74C3C"><i class="fa-solid fa-ban"></i> 0 ud.</span>`;
+          else if (p.stock <= 5) stockStatus = `<span class="badge" style="background:rgba(230,126,34,0.12);color:#E67E22"><i class="fa-solid fa-triangle-exclamation"></i> ${p.stock} ud.</span>`;
+
           return `
-            <div class="card" style="text-align:center">
-              <div class="card-body">
-                <div style="font-size:3rem;margin-bottom:0.75rem">${icon}</div>
-                <h3 style="font-family:var(--font-heading);font-size:1rem;margin-bottom:0.25rem">${p.nombre}</h3>
-                <p style="font-size:0.8rem;color:var(--color-gray-500)">Stock: <strong>${p.stock} unidades</strong></p>
-                <span class="badge" style="${stockClass};margin-top:0.5rem">${stockStatus}</span>
+            <article class="product-card${sinStock ? ' product-out' : ''}" role="listitem" data-cat="${p.categoria}" data-name="${p.nombre.toLowerCase()}" data-id="${p.id}" style="${!p.activo ? 'opacity:0.6;filter:grayscale(0.8)' : ''}">
+              <div class="product-image" style="position:relative">
+                ${p.imagen ? `<img src="${p.imagen}" alt="${p.nombre}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+                              <div style="display:none;align-items:center;justify-content:center;height:100%;font-size:3.5rem;background:rgba(123,79,46,0.05)">🥖</div>`
+                            : `<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:3.5rem;background:rgba(123,79,46,0.05)">🥖</div>`}
+                <span class="product-tag">${tag.label}</span>
+                ${sinStock ? '<div style="position:absolute;inset:0;background:rgba(0,0,0,0.4);display:flex;align-items:center;justify-content:center;border-radius:inherit"><span style="color:white;font-weight:700;font-size:0.9rem;background:rgba(231,76,60,0.9);padding:0.4rem 1rem;border-radius:999px">Sin stock</span></div>' : ''}
+                ${!p.activo ? '<div style="position:absolute;inset:0;background:rgba(255,255,255,0.7);display:flex;align-items:center;justify-content:center;border-radius:inherit"><span style="color:var(--color-error);font-weight:800;font-size:1.1rem;border:2px solid var(--color-error);padding:0.5rem 1rem;transform:rotate(-15deg)">INACTIVO</span></div>' : ''}
               </div>
-            </div>
+              <div class="product-body" style="padding-bottom:1rem">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem">
+                  <span class="product-category">${p.categoria ? p.categoria.replace('-', ' ') : 'General'}</span>
+                  <span style="font-size:0.75rem;color:var(--color-gray-500);font-weight:600">ID: #${p.id}</span>
+                </div>
+                <h3 class="product-name">${p.nombre}</h3>
+                <p class="product-desc" style="flex:1">${p.descripcion || ''}</p>
+                
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.5rem;margin-bottom:1rem">
+                  <span class="product-price" style="font-size:1.1rem">Bs. ${parseFloat(p.precio).toFixed(2)}</span>
+                  ${stockStatus}
+                </div>
+                
+                <div style="border-top:1px solid var(--color-gray-100);padding-top:1rem">
+                  <button class="btn btn-primary btn-sm" onclick="actualizarStockEmpleado(${p.id})" style="width:100%">
+                    <i class="fa-solid fa-boxes-stacked"></i> Actualizar stock
+                  </button>
+                </div>
+              </div>
+            </article>
           `;
         }).join('');
       } catch (err) {
         console.error(err);
       }
     }
+
+    // ── VENTA PRESENCIAL EN CAJA (Público General o cliente registrado) ──
+    let mostradorCart = {}; // carrito local de la sesión actual
+
+    function apiToken() {
+      return localStorage.getItem('lp_token') || '';
+    }
+
+    async function apiAuthFetch(url, options = {}) {
+      const res = await fetch(url, {
+        ...options,
+        headers: { 'Authorization': `Bearer ${apiToken()}`, 'Content-Type': 'application/json', ...(options.headers || {}) }
+      });
+      return res.json();
+    }
+
+    function abrirModalMostrador() {
+      document.getElementById('modalMostrador').style.display = 'flex';
+      cargarProductosMostrador();
+      cargarClientesMostrador();
+      renderMostradorItems();
+    }
+
+    function cerrarModalMostrador() {
+      document.getElementById('modalMostrador').style.display = 'none';
+    }
+
+    async function cargarProductosMostrador() {
+      try {
+        const data = await apiAuthFetch('/api/productos');
+        const select = document.getElementById('mostradorProducto');
+        select.innerHTML = (data.productos || []).map(p =>
+          `<option value="${p.id}" data-precio="${parseFloat(p.precio)}" data-nombre="${p.nombre.replace(/"/g, '&quot;')}">${p.nombre} — Bs. ${parseFloat(p.precio).toFixed(2)} (stock: ${p.stock})</option>`
+        ).join('');
+      } catch (err) { console.error('Error cargando productos mostrador:', err); }
+    }
+
+    async function cargarClientesMostrador() {
+      try {
+        const data = await apiAuthFetch('/api/users/clientes');
+        const select = document.getElementById('mostradorCliente');
+        const publico = select.querySelector('option[value=""]');
+        select.innerHTML = '';
+        if (publico) select.appendChild(publico);
+        (data.clientes || [])
+          .filter(c => !/general/i.test(`${c.nombre} ${c.apellido}`))
+          .forEach(c => {
+            const opt = document.createElement('option');
+            opt.value = c.id;
+            opt.textContent = `👤 ${c.nombre} ${c.apellido} (${c.email})`;
+            select.appendChild(opt);
+          });
+      } catch (err) { console.error('Error cargando clientes:', err); }
+    }
+
+    function agregarItemMostrador() {
+      const sel = document.getElementById('mostradorProducto');
+      const cantInput = document.getElementById('mostradorCantidad');
+      const id = Number(sel.value);
+      const cantidad = Math.max(1, Math.floor(Number(cantInput.value) || 1));
+      const opt = sel.selectedOptions[0];
+      if (!id || !opt) { Swal.fire({ icon: 'warning', title: 'Selecciona un producto', toast: true, position: 'top-end', showConfirmButton: false, timer: 2000 }); return; }
+
+      const precio = parseFloat(opt.dataset.precio);
+      const stock = parseInt(opt.textContent.match(/stock:\s*(\d+)/)?.[1] || '0', 10);
+      if (cantidad > stock) { Swal.fire({ icon: 'warning', title: `Solo hay ${stock} disponibles`, toast: true, position: 'top-end', showConfirmButton: false, timer: 2500 }); return; }
+
+      if (mostradorCart[id]) {
+        const nueva = mostradorCart[id].cantidad + cantidad;
+        if (nueva > stock) { Swal.fire({ icon: 'warning', title: 'Stock insuficiente', toast: true, position: 'top-end', showConfirmButton: false, timer: 2500 }); return; }
+        mostradorCart[id].cantidad = nueva;
+      } else {
+        mostradorCart[id] = { id, nombre: opt.dataset.nombre, precio, cantidad };
+      }
+      renderMostradorItems();
+      cantInput.value = 1;
+    }
+
+    function cambiarCantidadMostrador(id, delta) {
+      if (!mostradorCart[id]) return;
+      const item = mostradorCart[id];
+      const stock = parseInt(document.querySelector(`#mostradorProducto option[value="${id}"]`)?.textContent.match(/stock:\s*(\d+)/)?.[1] || '9999', 10);
+      item.cantidad = Math.min(stock, Math.max(1, item.cantidad + delta));
+      renderMostradorItems();
+    }
+
+    function quitarItemMostrador(id) {
+      delete mostradorCart[id];
+      renderMostradorItems();
+    }
+
+    function renderMostradorItems() {
+      const container = document.getElementById('mostradorItems');
+      const ids = Object.keys(mostradorCart);
+      if (!ids.length) {
+        container.innerHTML = '<div style="text-align:center;padding:1rem;border:1px dashed var(--color-gray-200);border-radius:10px;color:var(--color-gray-400);font-size:0.85rem">Carrito vacío — agrega productos para cobrar</div>';
+      } else {
+        container.innerHTML = ids.map(id => {
+          const i = mostradorCart[id];
+          return `
+            <div style="display:flex;align-items:center;gap:0.6rem;padding:0.6rem 0.75rem;background:var(--color-gray-50,#F9FAFB);border:1px solid var(--color-gray-200,#E5E7EB);border-radius:10px">
+              <div style="flex:1">
+                <div style="font-weight:600;font-size:0.85rem;color:var(--color-dark)">${i.nombre}</div>
+                <div style="font-size:0.75rem;color:var(--color-gray-500)">Bs. ${i.precio.toFixed(2)} c/u</div>
+              </div>
+              <button class="btn btn-outline btn-sm" onclick="cambiarCantidadMostrador(${id}, -1)" style="padding:0.2rem 0.55rem"><i class="fa-solid fa-minus"></i></button>
+              <span style="font-weight:700;font-size:0.9rem;min-width:2rem;text-align:center">${i.cantidad}</span>
+              <button class="btn btn-outline btn-sm" onclick="cambiarCantidadMostrador(${id}, 1)" style="padding:0.2rem 0.55rem"><i class="fa-solid fa-plus"></i></button>
+              <span style="font-weight:800;font-size:0.85rem;color:var(--color-primary);min-width:4.2rem;text-align:right">Bs. ${(i.precio * i.cantidad).toFixed(2)}</span>
+              <button onclick="quitarItemMostrador(${id})" style="border:none;background:none;color:var(--color-error);cursor:pointer;font-size:0.9rem" title="Quitar"><i class="fa-solid fa-trash-can"></i></button>
+            </div>`;
+        }).join('');
+      }
+
+      const total = ids.reduce((acc, id) => acc + mostradorCart[id].precio * mostradorCart[id].cantidad, 0);
+      document.getElementById('mostradorTotal').textContent = `Bs. ${total.toFixed(2)}`;
+    }
+
+    function confirmarVentaMostrador() {
+      const ids = Object.keys(mostradorCart);
+      if (!ids.length) {
+        Swal.fire({ icon: 'warning', title: 'Carrito vacío', text: 'Agrega al menos un producto antes de cobrar.' });
+        return;
+      }
+
+      const total = ids.reduce((acc, id) => acc + mostradorCart[id].precio * mostradorCart[id].cantidad, 0);
+      const clienteSel = document.getElementById('mostradorCliente');
+      const clienteNombre = clienteSel.selectedOptions[0]?.textContent || 'Público General';
+      const metodoPago = document.getElementById('mostradorPago').value;
+      const notas = document.getElementById('mostradorNotas').value.trim();
+
+      const itemsPreview = ids.map(id => {
+        const i = mostradorCart[id];
+        return `<tr><td style="padding:0.25rem 0.5rem;font-size:0.85rem">${i.nombre}</td><td style="text-align:center;font-size:0.85rem">×${i.cantidad}</td><td style="text-align:right;font-size:0.85rem">Bs. ${(i.precio * i.cantidad).toFixed(2)}</td></tr>`;
+      }).join('');
+
+      Swal.fire({
+        title: 'Confirmar venta',
+        html: `
+          <div style="text-align:left;font-size:0.85rem">
+            <p style="margin:0 0 0.5rem"><strong>Cliente:</strong> ${clienteNombre}</p>
+            <p style="margin:0 0 0.5rem"><strong>Pago:</strong> ${metodoPago}</p>
+            <table style="width:100%;border-collapse:collapse">
+              <thead><tr><th style="text-align:left;border-bottom:1px solid #eee">Producto</th><th style="border-bottom:1px solid #eee">Cant.</th><th style="text-align:right;border-bottom:1px solid #eee">Subtotal</th></tr></thead>
+              <tbody>${itemsPreview}</tbody>
+            </table>
+            <p style="margin:0.75rem 0 0;font-size:1rem;font-weight:800;color:var(--color-primary)">Total: Bs. ${total.toFixed(2)}</p>
+          </div>`,
+        showCancelButton: true,
+        confirmButtonText: '✅ Cobrar',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#7B4F2E'
+      }).then(async (result) => {
+        if (!result.isConfirmed) return;
+
+        const body = {
+          items: ids.map(id => ({ producto_id: Number(id), cantidad: mostradorCart[id].cantidad })),
+          cliente_id: clienteSel.value || null,
+          metodo_pago: metodoPago,
+          notas: notas || undefined
+        };
+
+        try {
+          const data = await apiAuthFetch('/api/pedidos/mostrador', { method: 'POST', body: JSON.stringify(body) });
+          if (!data.success) {
+            Swal.fire({ icon: 'error', title: 'Error', text: data.message || 'No se pudo registrar la venta.' });
+            return;
+          }
+
+          // Cobro exitoso: limpiar carrito y recargar pedidos
+          mostradorCart = {};
+          renderMostradorItems();
+          cerrarModalMostrador();
+          document.getElementById('mostradorNotas').value = '';
+          if (window._loadPedidosEmpleado) window._loadPedidosEmpleado();
+
+          // Ticket de compra simulado
+          const p = data.pedido;
+          const ahora = new Date(p.fecha_pedido || Date.now());
+          const fechaStr = ahora.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' ' + ahora.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+          const filas = (p.detalles || []).map(d => `
+            <tr><td style="padding:0.2rem 0;font-size:0.8rem">${d.producto?.nombre || 'Producto'}</td><td style="text-align:center;font-size:0.8rem">×${d.cantidad}</td><td style="text-align:right;font-size:0.8rem">Bs. ${parseFloat(d.subtotal).toFixed(2)}</td></tr>
+          `).join('');
+
+          Swal.fire({
+            title: '🧾 Ticket de Compra',
+            html: `
+              <div style="text-align:left;border:2px dashed #D4A853;border-radius:12px;padding:1rem;font-family:monospace;color:#333;background:#FFFDF7;max-width:340px;margin:0 auto">
+                <div style="text-align:center;font-weight:800;font-size:1rem">LA PREFERIDA 🥖</div>
+                <div style="text-align:center;font-size:0.72rem;margin-bottom:0.5rem">Mercado Central, 2da Planta — Santa Cruz</div>
+                <div style="border-top:1px dashed #bbb;padding-top:0.4rem;font-size:0.78rem">
+                  <div>Pedido: <strong>#${p.id}</strong></div>
+                  <div>Fecha: ${fechaStr}</div>
+                  <div>Cliente: <strong>${p.cliente?.nombre || 'Público'} ${p.cliente?.apellido || 'General'}</strong></div>
+                  <div>Pago: ${p.metodo_pago}</div>
+                </div>
+                <div style="border-top:1px dashed #bbb;border-bottom:1px dashed #bbb;margin-top:0.4rem;padding:0.4rem 0">
+                  <table style="width:100%;border-collapse:collapse">${filas}</table>
+                </div>
+                <div style="padding-top:0.4rem;font-size:0.85rem">
+                  <div style="display:flex;justify-content:space-between;font-weight:800;font-size:1rem"><span>TOTAL</span><span>Bs. ${parseFloat(p.total).toFixed(2)}</span></div>
+                  <div style="text-align:center;margin-top:0.5rem;font-size:0.72rem;color:#888">¡Gracias por su compra! 🌟</div>
+                </div>
+              </div>`,
+            confirmButtonText: 'Listo',
+            confirmButtonColor: '#7B4F2E',
+            width: 420
+          });
+        } catch (err) {
+          console.error('Error en venta mostrador:', err);
+          Swal.fire({ icon: 'error', title: 'Error', text: 'No se pudo registrar la venta.' });
+        }
+      });
+    }
+
+    window.abrirModalMostrador   = abrirModalMostrador;
+    window.cerrarModalMostrador  = cerrarModalMostrador;
+    window.agregarItemMostrador  = agregarItemMostrador;
+    window.cambiarCantidadMostrador = cambiarCantidadMostrador;
+    window.quitarItemMostrador   = quitarItemMostrador;
 
     document.addEventListener('DOMContentLoaded', () => {
       window.lpDashboard.initEmpleadoDashboard();

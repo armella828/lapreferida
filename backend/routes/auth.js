@@ -45,8 +45,9 @@ router.post('/register', async (req, res) => {
     // Encriptar contraseña
     const hashedPassword = bcrypt.hashSync(contrasena, 12);
 
-    // Determinar rol (solo Empleado (2) o Cliente (3) son permitidos en registro público)
-    const finalRolId = (rol_id && [2, 3].includes(Number(rol_id))) ? Number(rol_id) : 3;
+    // En el registro público solo se permite el rol Cliente (3).
+    // Empleado (2) y Administrador (1) solo se asignan desde el panel de administración.
+    const finalRolId = 3;
 
     // Insertar usuario
     const newUser = await Usuario.create({

@@ -1,12 +1,12 @@
 const express = require('express');
 const PDFDocument = require('pdfkit');
 const { Venta, Pedido, DetallePedido, Producto, Usuario, Op, sequelize } = require('../database');
-const { verifyToken, requireRole, ROL_IDS } = require('../middleware/auth');
+const { verifyToken, requirePermission, ROL_IDS } = require('../middleware/auth');
 
 const router = express.Router();
 
 // ── GET /api/ventas/estadisticas — Estadísticas (Admin) ──────────────
-router.get('/estadisticas', verifyToken, requireRole(ROL_IDS.ADMINISTRADOR), async (req, res) => {
+router.get('/estadisticas', verifyToken, requirePermission('sales.view'), async (req, res) => {
   try {
     const ventas = await Venta.findAll();
     let total = 0;
@@ -37,8 +37,9 @@ router.get('/estadisticas', verifyToken, requireRole(ROL_IDS.ADMINISTRADOR), asy
 });
 
 // ── GET /api/ventas/mis-compras — Ventas del cliente ──────────────
-router.get('/mis-compras', verifyToken, requireRole(ROL_IDS.CLIENTE), async (req, res) => {
+router.get('/mis-compras', verifyToken, requirePermission('orders.mine'), async (req, res) => {
   try {
+    console.log('--- REQ: /api/ventas/mis-compras, userId:', req.user.id);
     const ventas = await Venta.findAll({
       where: { cliente_id: req.user.id },
       include: [
@@ -52,14 +53,16 @@ router.get('/mis-compras', verifyToken, requireRole(ROL_IDS.CLIENTE), async (req
       ],
       order: [['fecha', 'DESC']]
     });
+    console.log('--- REQ: /api/ventas/mis-compras completado, encontradas:', ventas.length);
     res.json({ success: true, ventas });
   } catch (err) {
+    console.error('--- ERROR en /api/ventas/mis-compras:', err);
     res.status(500).json({ success: false, message: 'Error al listar mis compras.' });
   }
 });
 
 // ── GET /api/ventas — Listar todas (Admin) ──────────────
-router.get('/', verifyToken, requireRole(ROL_IDS.ADMINISTRADOR), async (req, res) => {
+router.get('/', verifyToken, requirePermission('sales.view'), async (req, res) => {
   try {
     const { cliente, fecha_desde, fecha_hasta, metodo_pago, numero_venta } = req.query;
     const where = {};

@@ -1,0 +1,37 @@
+# =============================================
+# render.yaml — Blueprint de despliegue en Render
+# Servicio Web que sirve la API + el frontend
+# (un solo dominio, sin CORS).
+#
+# IMPORTANTE: este archivo NO contiene secretos.
+# Las variables DATABASE_URL, JWT_SECRET y
+# SEED_ADMIN_* deben crearse manualmente en el
+# dashboard de Render (ver DEPLOY.md).
+# =============================================
+
+services:
+  - type: web
+    name: la-preferida
+    runtime: node
+    plan: free
+    region: oregon
+    buildCommand: cd backend && npm install && npm run build
+    startCommand: cd backend && npx sequelize-cli db:migrate && npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PGSSL
+        value: "true"
+      # El puerto lo asigna Render automáticamente vía $PORT
+      # ---- Secretos: se definen manualmente en el dashboard ----
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: SEED_ADMIN_EMAIL
+        sync: false
+      - key: SEED_ADMIN_PASSWORD
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false

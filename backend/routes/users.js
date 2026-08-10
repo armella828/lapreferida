@@ -1,11 +1,11 @@
 const express = require('express');
-const { Usuario, Rol } = require('../database');
-const { verifyToken, requireRole, ROL_IDS } = require('../middleware/auth');
+const { Usuario, Rol, Op } = require('../database');
+const { verifyToken, requirePermission } = require('../middleware/auth');
 
 const router = express.Router();
 
 // GET /api/users — Solo Administrador
-router.get('/', verifyToken, requireRole(ROL_IDS.ADMINISTRADOR), async (req, res) => {
+router.get('/', verifyToken, requirePermission('users.read'), async (req, res) => {
   try {
     const users = await Usuario.findAll({
       attributes: { exclude: ['contrasena'] },
@@ -31,8 +31,23 @@ router.get('/', verifyToken, requireRole(ROL_IDS.ADMINISTRADOR), async (req, res
   }
 });
 
-// GET /api/users/stats — Estadísticas para dashboard admin
-router.get('/stats', verifyToken, requireRole(ROL_IDS.ADMINISTRADOR), async (req, res) => {
+// GET /api/users/clientes — Listar clientes registrados (Admin/Empleado)
+router.get('/clientes', verifyToken, requirePermission('orders.read'), async (req, res) => {
+  try {
+    const clientes = await Usuario.findAll({
+      where: { rol_id: 3 },
+      attributes: ['id', 'nombre', 'apellido', 'email', 'telefono'],
+      order: [['nombre', 'ASC']]
+    });
+    return res.json({ success: true, clientes });
+  } catch (error) {
+    console.error('Error al listar clientes:', error);
+    return res.status(500).json({ success: false, message: 'Error interno del servidor.' });
+  }
+});
+
+// GET /api/users/stats — Estadísticas para dashboard admin (solo Admin)
+router.get('/stats', verifyToken, requirePermission('users.stats'), async (req, res) => {
   try {
     const totalUsuarios = await Usuario.count();
     const totalAdmins = await Usuario.count({ where: { rol_id: 1 } });
@@ -72,7 +87,7 @@ router.get('/stats', verifyToken, requireRole(ROL_IDS.ADMINISTRADOR), async (req
 });
 
 // PUT /api/users/:id/rol — Cambiar rol de usuario (solo Admin)
-router.put('/:id/rol', verifyToken, requireRole(ROL_IDS.ADMINISTRADOR), async (req, res) => {
+router.put('/:id/rol', verifyToken, requirePermission('users.role.update'), async (req, res) => {
   try {
     const { id } = req.params;
     const { rol_id } = req.body;
@@ -105,8 +120,50 @@ router.put('/:id/rol', verifyToken, requireRole(ROL_IDS.ADMINISTRADOR), async (r
   }
 });
 
+// PUT /api/users/:id — Actualizar datos de cliente (Admin y Empleado)
+router.put('/:id', verifyToken, requirePermission('users.update'), async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { nombre, apellido, email, telefono } = req.body;
+
+    const user = await Usuario.findByPk(id);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'Usuario no encontrado.' });
+    }
+
+    const updates = {};
+    if (nombre !== undefined) updates.nombre = String(nombre).trim();
+    if (apellido !== undefined) updates.apellido = String(apellido).trim();
+    if (telefono !== undefined) updates.telefono = telefono ? String(telefono).trim() : null;
+
+    if (email !== undefined) {
+      const newEmail = String(email).toLowerCase().trim();
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(newEmail)) {
+        return res.status(400).json({ success: false, message: 'El formato del email no es válido.' });
+      }
+      const duplicado = await Usuario.findOne({ where: { email: newEmail, id: { [Op.ne]: id } } });
+      if (duplicado) {
+        return res.status(409).json({ success: false, message: 'Ya existe una cuenta con este email.' });
+      }
+      updates.email = newEmail;
+    }
+
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({ success: false, message: 'No hay datos para actualizar.' });
+    }
+
+    await user.update(updates);
+
+    return res.json({ success: true, message: 'Cliente actualizado correctamente.' });
+  } catch (error) {
+    console.error('Error al actualizar usuario:', error);
+    return res.status(500).json({ success: false, message: 'Error interno del servidor.' });
+  }
+});
+
 // DELETE /api/users/:id — Eliminar usuario (solo Admin)
-router.delete('/:id', verifyToken, requireRole(ROL_IDS.ADMINISTRADOR), async (req, res) => {
+router.delete('/:id', verifyToken, requirePermission('users.delete'), async (req, res) => {
   try {
     const { id } = req.params;
 

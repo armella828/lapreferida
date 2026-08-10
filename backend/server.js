@@ -3,19 +3,76 @@ const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
 const path = require('path');
+const fs = require('fs');
 const cors = require('cors');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
 const { initializeDatabase } = require('./database');
 
 const app = express();
 const server = http.createServer(app);
 const PORT = process.env.PORT || 3000;
+const isProduction = process.env.NODE_ENV === 'production';
+
+// ── Validación de variables críticas ────────────────────────────
+if (isProduction && !process.env.DATABASE_URL) {
+  console.error('❌ FALTA LA VARIABLE DATABASE_URL.');
+  console.error('   Configúrala en Render con la URL de conexión de Neon (ver DEPLOY.md).');
+  process.exit(1);
+}
+
+// ── Seguridad básica ────────────────────────────────────────────
+app.set('trust proxy', 1); // Render y proxies: IP real para rate-limit
+
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'", "'unsafe-inline'", 'https://cdn.jsdelivr.net', 'https://cdn.socket.io', 'https://cdnjs.cloudflare.com'],
+      styleSrc: ["'self'", "'unsafe-inline'", 'https://cdnjs.cloudflare.com', 'https://fonts.googleapis.com'],
+      fontSrc: ["'self'", 'data:', 'https://cdnjs.cloudflare.com', 'https://fonts.gstatic.com'],
+      imgSrc: ["'self'", 'data:', 'https:'],
+      connectSrc: ["'self'", 'https://nominatim.openstreetmap.org', 'wss:', 'ws:'],
+      objectSrc: ["'none'"],
+      frameAncestors: ["'self'"],
+      upgradeInsecureRequests: []
+    }
+  }
+}));
+
+// ── CORS ────────────────────────────────────────────────────────
+// En producción el frontend y la API comparten dominio (mismo origen),
+// por lo que CORS no es necesario. Se puede restringir a orígenes
+// específicos mediante CORS_ORIGIN (separados por coma).
+const allowedOrigins = process.env.CORS_ORIGIN
+  ? process.env.CORS_ORIGIN.split(',').map(o => o.trim())
+  : [];
+
+const corsOptions = {
+  origin: allowedOrigins.length ? allowedOrigins : isProduction ? false : true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  credentials: false
+};
+
+app.use(cors(corsOptions));
+
+// ── Rate limiting en la API ─────────────────────────────────────
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutos
+  max: 300,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: 'Demasiadas solicitudes. Intenta de nuevo en unos minutos.' }
+});
+app.use('/api', apiLimiter);
+
+// ── Middlewares globales ───────────────────────────────────────
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
 // ── Socket.IO ──────────────────────────────────────────────────
 const io = new Server(server, {
-  cors: {
-    origin: '*',
-    methods: ['GET', 'POST', 'PUT', 'DELETE']
-  }
+  cors: corsOptions
 });
 
 // Exponer io para que las rutas puedan emitir eventos
@@ -37,37 +94,43 @@ io.on('connection', (socket) => {
   });
 });
 
-// ── Middlewares globales ───────────────────────────────────────
-app.use(cors());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-
-// ── Rutas de la API — Sprint 1 (NO MODIFICAR) ────────────────
-const authRoutes  = require('./routes/auth');
-const usersRoutes = require('./routes/users');
-app.use('/api/auth',  authRoutes);
-app.use('/api/users', usersRoutes);
-
-// ── Rutas de la API — Sprint 4 (NUEVAS) ──────────────────────
-const productosRoutes  = require('./routes/productos');
-const pedidosRoutes    = require('./routes/pedidos');
-const dashboardRoutes  = require('./routes/dashboard');
-const reportesRoutes   = require('./routes/reportes');
-
-app.use('/api/productos',  productosRoutes);
-app.use('/api/pedidos',    pedidosRoutes);
-app.use('/api/dashboard',  dashboardRoutes);
+// ── Rutas de la API ────────────────────────────────────────────
+app.use('/api/auth',    require('./routes/auth'));
+app.use('/api/users',   require('./routes/users'));
+app.use('/api/productos', require('./routes/productos'));
+app.use('/api/pedidos', require('./routes/pedidos'));
+app.use('/api/dashboard', require('./routes/dashboard'));
 app.use('/api/reportes', require('./routes/reportes'));
-app.use('/api/ventas', require('./routes/ventas')); // Sprint 5
+app.use('/api/ventas',  require('./routes/ventas'));
+app.use('/api/backup',  require('./routes/backup'));
 
 // ── Ruta de estado del servidor ───────────────────────────────
 app.get('/api/health', (req, res) => {
   res.json({
     success: true,
     message: '🥖 La Preferida API está funcionando correctamente.',
+    environment: isProduction ? 'production' : 'development',
     timestamp: new Date().toISOString()
   });
 });
+
+// ── Servir el frontend en producción ───────────────────────────
+const frontendDist = path.join(__dirname, '../frontend/dist');
+const hasFrontendBuild = fs.existsSync(frontendDist);
+
+if (hasFrontendBuild) {
+  // Archivos estáticos del build del frontend
+  app.use(express.static(frontendDist));
+
+  // Fallback: cualquier ruta que no sea de la API ni de Socket.IO
+  // devuelve el index.html del frontend.
+  app.get(/^\/(?!api|socket\.io).*/, (req, res) => {
+    res.sendFile(path.join(frontendDist, 'index.html'));
+  });
+} else {
+  console.log('ℹ️  No se encontró el build del frontend (frontend/dist).');
+  console.log('   Ejecuta "npm run build" para generar el frontend. La API sigue disponible.');
+}
 
 // ── Inicializar base de datos y arrancar servidor ─────────────
 async function startServer() {
@@ -78,12 +141,11 @@ async function startServer() {
       console.log('');
       console.log('🥖 ══════════════════════════════════════════════');
       console.log('   LA PREFERIDA - Panadería & Repostería');
-      console.log('   Sistema de Gestión v4.0 — Sprint 4');
+      console.log(`   Sistema de Gestión — ${isProduction ? 'PRODUCCIÓN' : 'Desarrollo'}`);
       console.log('══════════════════════════════════════════════════');
       console.log(`🌐 Servidor:   http://localhost:${PORT}`);
       console.log(`🔌 Socket.IO:  activo`);
-      console.log(`🔑 Admin:      admin@lapreferida.com / Admin123!`);
-      console.log(`👷 Empleado:   empleado@lapreferida.com / Empleado123!`);
+      console.log(`🗄  Base de datos: PostgreSQL (${process.env.DATABASE_URL ? 'Neon/nube' : 'local'})`);
       console.log('══════════════════════════════════════════════════');
       console.log('');
     });

@@ -1,11 +1,11 @@
 const express = require('express');
 const { Usuario, Producto, Pedido, DetallePedido, Op, sequelize } = require('../database');
-const { verifyToken, requireRole, ROL_IDS } = require('../middleware/auth');
+const { verifyToken, requirePermission, ROL_IDS } = require('../middleware/auth');
 
 const router = express.Router();
 
 // ── GET /api/dashboard/stats ── KPIs del admin ────────────────
-router.get('/stats', verifyToken, requireRole(ROL_IDS.ADMINISTRADOR), async (req, res) => {
+router.get('/stats', verifyToken, requirePermission('reports.view'), async (req, res) => {
   try {
     const ahora = new Date();
     const inicioDia  = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate());
@@ -82,7 +82,7 @@ router.get('/stats', verifyToken, requireRole(ROL_IDS.ADMINISTRADOR), async (req
 });
 
 // ── GET /api/dashboard/charts ── datos para gráficos ─────────
-router.get('/charts', verifyToken, requireRole(ROL_IDS.ADMINISTRADOR), async (req, res) => {
+router.get('/charts', verifyToken, requirePermission('reports.view'), async (req, res) => {
   try {
     const ahora = new Date();
 

@@ -1,6 +1,6 @@
 const express = require('express');
 const { Usuario, Producto, Pedido, DetallePedido, Op, sequelize } = require('../database');
-const { verifyToken, requireRole, ROL_IDS } = require('../middleware/auth');
+const { verifyToken, requirePermission, ROL_IDS } = require('../middleware/auth');
 const ExcelJS = require('exceljs');
 const PDFDocument = require('pdfkit');
 
@@ -21,7 +21,7 @@ function parseFiltroFechas(query) {
 }
 
 // ── GET /api/reportes/ventas ── Ventas diarias/semanales/mensuales
-router.get('/ventas', verifyToken, requireRole(ROL_IDS.ADMINISTRADOR), async (req, res) => {
+router.get('/ventas', verifyToken, requirePermission('reports.view'), async (req, res) => {
   try {
     const { tipo = 'diario' } = req.query;
     const whereFecha = parseFiltroFechas(req.query);
@@ -51,7 +51,7 @@ router.get('/ventas', verifyToken, requireRole(ROL_IDS.ADMINISTRADOR), async (re
 });
 
 // ── GET /api/reportes/productos ── Productos más/menos vendidos + bajo stock
-router.get('/productos', verifyToken, requireRole(ROL_IDS.ADMINISTRADOR), async (req, res) => {
+router.get('/productos', verifyToken, requirePermission('reports.view'), async (req, res) => {
   try {
     const whereFecha = parseFiltroFechas(req.query);
     const pedidoWhere = { estado: 'entregado', ...whereFecha };
@@ -104,7 +104,7 @@ router.get('/productos', verifyToken, requireRole(ROL_IDS.ADMINISTRADOR), async 
 });
 
 // ── GET /api/reportes/clientes ── Clientes con más compras ───
-router.get('/clientes', verifyToken, requireRole(ROL_IDS.ADMINISTRADOR), async (req, res) => {
+router.get('/clientes', verifyToken, requirePermission('reports.view'), async (req, res) => {
   try {
     const whereFecha = parseFiltroFechas(req.query);
     const pedidoWhere = { estado: 'entregado', ...whereFecha };
@@ -139,7 +139,7 @@ router.get('/clientes', verifyToken, requireRole(ROL_IDS.ADMINISTRADOR), async (
 });
 
 // ── GET /api/reportes/pedidos-estado ── Pedidos por estado ───
-router.get('/pedidos-estado', verifyToken, requireRole(ROL_IDS.ADMINISTRADOR), async (req, res) => {
+router.get('/pedidos-estado', verifyToken, requirePermission('reports.view'), async (req, res) => {
   try {
     const whereFecha = parseFiltroFechas(req.query);
     const pedidos = await Pedido.findAll({
@@ -155,7 +155,7 @@ router.get('/pedidos-estado', verifyToken, requireRole(ROL_IDS.ADMINISTRADOR), a
 });
 
 // ── GET /api/reportes/exportar/excel?tipo= ── Exportar Excel ─
-router.get('/exportar/excel', verifyToken, requireRole(ROL_IDS.ADMINISTRADOR), async (req, res) => {
+router.get('/exportar/excel', verifyToken, requirePermission('reports.view'), async (req, res) => {
   try {
     const { tipo = 'ventas', fecha_desde, fecha_hasta } = req.query;
     const workbook = new ExcelJS.Workbook();
@@ -195,16 +195,16 @@ router.get('/exportar/excel', verifyToken, requireRole(ROL_IDS.ADMINISTRADOR), a
         where: { estado: 'entregado', ...whereFecha },
         order: [['fecha_pedido', 'DESC']]
       });
-      const headerRow = sheet.addRow(['#', 'Cliente', 'Email', 'Total ($)', 'Estado', 'Fecha']);
+      const headerRow = sheet.addRow(['#', 'Cliente', 'Email', 'Total (Bs)', 'Estado', 'Fecha']);
       headerRow.eachCell(cell => Object.assign(cell, headerStyle));
       pedidos.forEach((p, i) => {
         sheet.addRow([i + 1, `${p.cliente?.nombre} ${p.cliente?.apellido}`, p.cliente?.email, parseFloat(p.total), p.estado, new Date(p.fecha_pedido).toLocaleDateString('es-ES')]);
       });
-      sheet.getColumn(4).numFmt = '"$"#,##0.00';
+      sheet.getColumn(4).numFmt = '"Bs. "#,##0.00';
 
     } else if (tipo === 'productos') {
       const productos = await Producto.findAll({ where: { activo: true }, order: [['nombre', 'ASC']] });
-      const headerRow = sheet.addRow(['#', 'Nombre', 'Categoría', 'Precio ($)', 'Stock', 'Estado']);
+      const headerRow = sheet.addRow(['#', 'Nombre', 'Categoría', 'Precio (Bs)', 'Stock', 'Estado']);
       headerRow.eachCell(cell => Object.assign(cell, headerStyle));
       productos.forEach((p, i) => {
         const estado = p.stock === 0 ? 'Sin stock' : p.stock <= 5 ? 'Bajo stock' : 'Disponible';
@@ -234,7 +234,7 @@ router.get('/exportar/excel', verifyToken, requireRole(ROL_IDS.ADMINISTRADOR), a
 });
 
 // ── GET /api/reportes/exportar/pdf?tipo= ── Exportar PDF ─────
-router.get('/exportar/pdf', verifyToken, requireRole(ROL_IDS.ADMINISTRADOR), async (req, res) => {
+router.get('/exportar/pdf', verifyToken, requirePermission('reports.view'), async (req, res) => {
   try {
     const { tipo = 'ventas', fecha_desde, fecha_hasta } = req.query;
 
@@ -271,7 +271,7 @@ router.get('/exportar/pdf', verifyToken, requireRole(ROL_IDS.ADMINISTRADOR), asy
       });
 
       const total = pedidos.reduce((s, p) => s + parseFloat(p.total), 0);
-      doc.fillColor('#7B4F2E').fontSize(11).font('Helvetica-Bold').text(`Total ingresos: $${total.toFixed(2)}   |   Pedidos entregados: ${pedidos.length}`, { align: 'center' });
+      doc.fillColor('#7B4F2E').fontSize(11).font('Helvetica-Bold').text(`Total ingresos: Bs. ${total.toFixed(2)}   |   Pedidos entregados: ${pedidos.length}`, { align: 'center' });
       doc.moveDown();
 
       // Tabla
@@ -288,7 +288,7 @@ router.get('/exportar/pdf', verifyToken, requireRole(ROL_IDS.ADMINISTRADOR), asy
         if (doc.y > 720) { doc.addPage(); }
         const rowY = doc.y;
         if (idx % 2 === 0) doc.fillColor('#FFF9F5').rect(40, rowY, 520, 18).fill('#FFF9F5');
-        const row = [(idx + 1).toString(), `${p.cliente?.nombre} ${p.cliente?.apellido}`, `$${parseFloat(p.total).toFixed(2)}`, new Date(p.fecha_pedido).toLocaleDateString('es-ES')];
+        const row = [(idx + 1).toString(), `${p.cliente?.nombre} ${p.cliente?.apellido}`, `Bs. ${parseFloat(p.total).toFixed(2)}`, new Date(p.fecha_pedido).toLocaleDateString('es-ES')];
         doc.fillColor('#333').fontSize(8).font('Helvetica')
           .text(row[0], colX[0], rowY + 4, { width: 90 })
           .text(row[1], colX[1], rowY + 4, { width: 155 })
@@ -319,7 +319,7 @@ router.get('/exportar/pdf', verifyToken, requireRole(ROL_IDS.ADMINISTRADOR), asy
           .text((idx + 1).toString(), colX[0], rowY + 4, { width: 130 })
           .text(p.nombre, colX[1], rowY + 4, { width: 105 })
           .text(p.categoria || '—', colX[2], rowY + 4, { width: 75 })
-          .text(`$${parseFloat(p.precio).toFixed(2)}`, colX[3], rowY + 4, { width: 65 })
+          .text(`Bs. ${parseFloat(p.precio).toFixed(2)}`, colX[3], rowY + 4, { width: 65 })
           .text(p.stock.toString(), colX[4], rowY + 4, { width: 65 })
           .fillColor(color).text(estado, colX[5], rowY + 4, { width: 60 });
         doc.y = rowY + 18;

@@ -1,6 +1,7 @@
 const express = require('express');
+const bcrypt = require('bcryptjs');
 const { Pedido, DetallePedido, Producto, Usuario, Rol, Venta, Op, sequelize } = require('../database');
-const { verifyToken, requireRole, ROL_IDS } = require('../middleware/auth');
+const { verifyToken, requirePermission, ROL_IDS } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -28,9 +29,9 @@ async function verificarStock(io) {
 }
 
 // ── POST /api/pedidos — crear pedido (Cliente) ─────────────────
-router.post('/', verifyToken, requireRole(ROL_IDS.CLIENTE), async (req, res) => {
+router.post('/', verifyToken, requirePermission('orders.create'), async (req, res) => {
   try {
-    const { items, notas, metodo_pago } = req.body;
+    const { items, notas, metodo_pago, tipo_entrega, fecha_entrega, hora_entrega, direccion } = req.body;
     if (!items || !items.length) {
       return res.status(400).json({ success: false, message: 'El pedido debe contener al menos un producto.' });
     }
@@ -52,7 +53,7 @@ router.post('/', verifyToken, requireRole(ROL_IDS.CLIENTE), async (req, res) => 
     }
 
     // Crear pedido
-    const pedido = await Pedido.create({ usuario_id: req.user.id, total, notas: notas || null, estado: 'pendiente', metodo_pago: metodo_pago || 'efectivo' });
+    const pedido = await Pedido.create({ usuario_id: req.user.id, total, notas: notas || null, estado: 'pendiente', metodo_pago: metodo_pago || 'efectivo', tipo_entrega: tipo_entrega || 'retiro', fecha_entrega: fecha_entrega || null, hora_entrega: hora_entrega || null, direccion: direccion || null });
 
     // Crear detalles y descontar stock
     for (const detalle of detalles) {
@@ -64,7 +65,7 @@ router.post('/', verifyToken, requireRole(ROL_IDS.CLIENTE), async (req, res) => 
     const pedidoCompleto = await Pedido.findByPk(pedido.id, {
       include: [
         { model: Usuario, as: 'cliente', attributes: ['id', 'nombre', 'apellido', 'email'] },
-        { model: DetallePedido, as: 'detalles', include: [{ model: Producto, as: 'producto', attributes: ['id', 'nombre', 'precio'] }] }
+        { model: DetallePedido, as: 'detalles', include: [{ model: Producto, as: 'producto', attributes: ['id', 'nombre', 'precio', 'imagen'] }] }
       ]
     });
 
@@ -73,6 +74,7 @@ router.post('/', verifyToken, requireRole(ROL_IDS.CLIENTE), async (req, res) => 
     if (io) {
       io.to('admin').emit('nuevo-pedido', { pedido: pedidoCompleto });
       io.to('empleados').emit('nuevo-pedido', { pedido: pedidoCompleto });
+      io.emit('productos-cambiados', { fecha: Date.now() });
       await verificarStock(io);
     }
 
@@ -83,8 +85,126 @@ router.post('/', verifyToken, requireRole(ROL_IDS.CLIENTE), async (req, res) => 
   }
 });
 
+// ── Helper: obtener (o crear) el cliente genérico "Público General" ──
+async function obtenerClientePublicoGeneral() {
+  let publico = await Usuario.findOne({ where: { email: 'mostrador@lapreferida.com' } });
+  if (!publico) {
+    publico = await Usuario.create({
+      nombre: 'Público',
+      apellido: 'General',
+      email: 'mostrador@lapreferida.com',
+      contrasena: bcrypt.hashSync('mostrador123', 12),
+      telefono: '0000-0000',
+      rol_id: 3
+    });
+  } else if (publico.nombre !== 'Público' || publico.apellido !== 'General') {
+    await publico.update({ nombre: 'Público', apellido: 'General' });
+  }
+  return publico;
+}
+
+// ── Helper: registrar la venta de un pedido entregado (reutiliza la lógica de pedidos) ─
+async function registrarVentaDePedido(pedido) {
+  const ventaExistente = await Venta.findOne({ where: { pedido_id: pedido.id } });
+  if (ventaExistente) return ventaExistente;
+  const count = await Venta.count();
+  const numero_venta = `VEN-${(count + 1).toString().padStart(5, '0')}`;
+  return Venta.create({
+    numero_venta,
+    cliente_id: pedido.usuario_id,
+    pedido_id: pedido.id,
+    total: pedido.total,
+    metodo_pago: pedido.metodo_pago,
+    estado_pago: 'Completado'
+  });
+}
+
+// ── POST /api/pedidos/mostrador — venta presencial en tienda (Público General o cliente registrado) ─
+router.post('/mostrador', verifyToken, requirePermission('orders.create'), async (req, res) => {
+  try {
+    const { items, notas, metodo_pago, cliente_id } = req.body;
+    if (!items || !items.length) {
+      return res.status(400).json({ success: false, message: 'La venta debe contener al menos un producto.' });
+    }
+
+    // Resolver cliente: registrado (opcional) o "Público General" por defecto
+    let clienteId;
+    if (cliente_id) {
+      const cliente = await Usuario.findByPk(cliente_id);
+      if (!cliente || Number(cliente.rol_id) !== ROL_IDS.CLIENTE) {
+        return res.status(400).json({ success: false, message: 'El cliente seleccionado no es válido.' });
+      }
+      clienteId = cliente.id;
+    } else {
+      const publico = await obtenerClientePublicoGeneral();
+      clienteId = publico.id;
+    }
+
+    // Calcular total y verificar stock
+    let total = 0;
+    const detalles = [];
+    for (const item of items) {
+      const producto = await Producto.findByPk(item.producto_id);
+      if (!producto || !producto.activo) {
+        return res.status(400).json({ success: false, message: `Producto no disponible: ID ${item.producto_id}` });
+      }
+      if (producto.stock < item.cantidad) {
+        return res.status(400).json({ success: false, message: `Stock insuficiente para ${producto.nombre}. Disponible: ${producto.stock}` });
+      }
+      const subtotal = parseFloat(producto.precio) * item.cantidad;
+      total += subtotal;
+      detalles.push({ producto_id: item.producto_id, cantidad: item.cantidad, precio_unitario: parseFloat(producto.precio), subtotal });
+    }
+
+    // Cobrar: la venta queda entregada de inmediato (retiro en tienda)
+    const pedido = await Pedido.create({
+      usuario_id: clienteId,
+      total,
+      notas: notas ? `[VENTA MOSTRADOR] ${notas}` : '[VENTA MOSTRADOR]',
+      estado: 'entregado',
+      metodo_pago: metodo_pago || 'efectivo',
+      tipo_entrega: 'retiro',
+      fecha_entrega: null,
+      hora_entrega: null,
+      direccion: null
+    });
+
+    // Descontar stock y registrar detalles
+    for (const detalle of detalles) {
+      await DetallePedido.create({ pedido_id: pedido.id, ...detalle });
+      await Producto.decrement('stock', { by: detalle.cantidad, where: { id: detalle.producto_id } });
+    }
+
+    // Registrar la venta en el historial del día (misma lógica que marcar como entregado)
+    await registrarVentaDePedido(pedido);
+
+    // Cargar pedido completo para emitir
+    const pedidoCompleto = await Pedido.findByPk(pedido.id, {
+      include: [
+        { model: Usuario, as: 'cliente', attributes: ['id', 'nombre', 'apellido', 'email'] },
+        { model: DetallePedido, as: 'detalles', include: [{ model: Producto, as: 'producto', attributes: ['id', 'nombre', 'precio', 'imagen'] }] }
+      ]
+    });
+
+    // Emitir Socket.IO
+    const io = req.app.get('io');
+    if (io) {
+      io.to('admin').emit('nuevo-pedido', { pedido: pedidoCompleto });
+      io.to('empleados').emit('nuevo-pedido', { pedido: pedidoCompleto });
+      io.to(`cliente-${clienteId}`).emit('estado-pedido', { pedido_id: pedido.id, estado: 'entregado', mensaje: getMensajeEstado('entregado') });
+      io.emit('productos-cambiados', { fecha: Date.now() });
+      await verificarStock(io);
+    }
+
+    return res.status(201).json({ success: true, message: '¡Venta registrada!', pedido: pedidoCompleto });
+  } catch (err) {
+    console.error('Error al registrar venta de mostrador:', err);
+    return res.status(500).json({ success: false, message: 'Error interno del servidor.' });
+  }
+});
+
 // ── GET /api/pedidos/mis-pedidos — pedidos del cliente ─────────
-router.get('/mis-pedidos', verifyToken, requireRole(ROL_IDS.CLIENTE), async (req, res) => {
+router.get('/mis-pedidos', verifyToken, requirePermission('orders.mine'), async (req, res) => {
   try {
     const pedidos = await Pedido.findAll({
       where: { usuario_id: req.user.id },
@@ -99,14 +219,32 @@ router.get('/mis-pedidos', verifyToken, requireRole(ROL_IDS.CLIENTE), async (req
   }
 });
 
-// ── GET /api/pedidos — listar todos (Admin/Empleado) ──────────
-router.get('/', verifyToken, async (req, res) => {
+// ── GET /api/pedidos/:id — obtener detalle de un pedido por ID ──
+router.get('/:id', verifyToken, async (req, res) => {
   try {
-    const { user } = req;
-    if (user.rol_id !== ROL_IDS.ADMINISTRADOR && user.rol_id !== ROL_IDS.EMPLEADO) {
+    const pedido = await Pedido.findByPk(req.params.id, {
+      include: [
+        { model: Usuario, as: 'cliente', attributes: ['id', 'nombre', 'apellido', 'email', 'telefono'] },
+        { model: DetallePedido, as: 'detalles', include: [{ model: Producto, as: 'producto', attributes: ['id', 'nombre', 'precio', 'imagen'] }] }
+      ]
+    });
+    if (!pedido) {
+      return res.status(404).json({ success: false, message: 'Pedido no encontrado.' });
+    }
+    // Si el usuario es cliente, solo puede ver su propio pedido
+    if (req.user.rol_id === ROL_IDS.CLIENTE && pedido.usuario_id !== req.user.id) {
       return res.status(403).json({ success: false, message: 'Acceso denegado.' });
     }
+    return res.json({ success: true, pedido });
+  } catch (err) {
+    console.error('Error al obtener detalle del pedido:', err);
+    return res.status(500).json({ success: false, message: 'Error interno del servidor.' });
+  }
+});
 
+// ── GET /api/pedidos — listar todos (Admin/Empleado) ──────────
+router.get('/', verifyToken, requirePermission('orders.read'), async (req, res) => {
+  try {
     const where = {};
     if (req.query.estado) where.estado = req.query.estado;
     if (req.query.fecha_desde && req.query.fecha_hasta) {
@@ -128,13 +266,9 @@ router.get('/', verifyToken, async (req, res) => {
   }
 });
 
-// ── PUT /api/pedidos/:id/estado — cambiar estado ──────────────
-router.put('/:id/estado', verifyToken, async (req, res) => {
+// ── PUT /api/pedidos/:id/estado — cambiar estado (Admin/Empleado) ─
+router.put('/:id/estado', verifyToken, requirePermission('orders.update'), async (req, res) => {
   try {
-    const { user } = req;
-    if (user.rol_id !== ROL_IDS.ADMINISTRADOR && user.rol_id !== ROL_IDS.EMPLEADO) {
-      return res.status(403).json({ success: false, message: 'Acceso denegado.' });
-    }
     const { estado } = req.body;
     const estadosValidos = ['pendiente', 'aceptado', 'en_preparacion', 'listo', 'entregado', 'cancelado'];
     if (!estadosValidos.includes(estado)) {
@@ -147,19 +281,7 @@ router.put('/:id/estado', verifyToken, async (req, res) => {
     await pedido.update({ estado, fecha_actualizacion: new Date() });
 
     if (estado === 'entregado') {
-      const ventaExistente = await Venta.findOne({ where: { pedido_id: pedido.id } });
-      if (!ventaExistente) {
-        const count = await Venta.count();
-        const numero_venta = `VEN-${(count + 1).toString().padStart(5, '0')}`;
-        await Venta.create({
-          numero_venta,
-          cliente_id: pedido.usuario_id,
-          pedido_id: pedido.id,
-          total: pedido.total,
-          metodo_pago: pedido.metodo_pago,
-          estado_pago: 'Completado'
-        });
-      }
+      await registrarVentaDePedido(pedido);
     }
 
     // Emitir evento al cliente correspondiente
@@ -181,8 +303,8 @@ router.put('/:id/estado', verifyToken, async (req, res) => {
   }
 });
 
-// ── DELETE /api/pedidos/:id — cancelar pedido ─────────────────
-router.delete('/:id', verifyToken, async (req, res) => {
+// ── DELETE /api/pedidos/:id — cancelar pedido (Admin/Empleado/Cliente propio) ─
+router.delete('/:id', verifyToken, requirePermission('orders.cancel'), async (req, res) => {
   try {
     const { user } = req;
     const pedido = await Pedido.findByPk(req.params.id);
@@ -194,6 +316,14 @@ router.delete('/:id', verifyToken, async (req, res) => {
       if (pedido.estado !== 'pendiente') return res.status(400).json({ success: false, message: 'Solo puedes cancelar pedidos pendientes.' });
     }
 
+    // Restaurar stock de los productos si el pedido aún no estaba cancelado
+    if (pedido.estado !== 'cancelado') {
+      const detalles = await DetallePedido.findAll({ where: { pedido_id: pedido.id } });
+      for (const detalle of detalles) {
+        await Producto.increment('stock', { by: detalle.cantidad, where: { id: detalle.producto_id } });
+      }
+    }
+
     await pedido.update({ estado: 'cancelado', fecha_actualizacion: new Date() });
 
     const io = req.app.get('io');
@@ -201,6 +331,7 @@ router.delete('/:id', verifyToken, async (req, res) => {
       io.to(`cliente-${pedido.usuario_id}`).emit('estado-pedido', { pedido_id: pedido.id, estado: 'cancelado', mensaje: 'Tu pedido fue cancelado.' });
       io.to('empleados').emit('pedido-cancelado', { pedido_id: pedido.id });
       io.to('admin').emit('pedido-cancelado', { pedido_id: pedido.id });
+      io.emit('productos-cambiados', { fecha: Date.now() });
     }
 
     return res.json({ success: true, message: 'Pedido cancelado.' });

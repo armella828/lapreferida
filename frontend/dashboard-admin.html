@@ -145,16 +145,17 @@
         </a>
 
         <span class="sidebar-section-label" style="margin-top:0.5rem">Sistema</span>
+        <a class="sidebar-link" data-page="backups" id="linkBackups">
+          <span class="link-icon"><i class="fa-solid fa-database"></i></span> Respaldos / Backup
+        </a>
         <a href="/" class="sidebar-link" id="linkHome">
           <span class="link-icon"><i class="fa-solid fa-shop"></i></span> Ir al sitio
         </a>
-      </nav>
 
-      <div class="sidebar-footer">
-        <button class="btn btn-danger btn-sm btn-block" id="logoutBtn">
+        <button class="btn btn-danger btn-sm btn-block" id="logoutBtn" style="margin-top:0.5rem">
           <i class="fa-solid fa-right-from-bracket"></i> Cerrar sesión
         </button>
-      </div>
+      </nav>
     </aside>
 
     <!-- Overlay mobile -->
@@ -476,17 +477,8 @@
             <input type="text" class="form-input" id="productSearch" placeholder="Buscar producto..." aria-label="Buscar producto" />
           </div>
 
-          <div class="card">
-            <div class="card-body" style="padding:0">
-              <div class="table-wrapper" style="border:none;border-radius:0">
-                <table class="table" aria-label="Catálogo de productos">
-                  <thead><tr><th>ID</th><th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock</th><th>Estado</th><th>Acciones</th></tr></thead>
-                  <tbody id="productosTableBody">
-                    <tr><td colspan="7" style="text-align:center;padding:2rem"><i class="fa-solid fa-spinner fa-spin"></i> Cargando...</td></tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
+          <div class="products-grid" id="productosTableBody" role="list" aria-label="Catálogo de productos">
+            <div style="grid-column:1/-1;text-align:center;padding:2rem;color:var(--color-gray-500)"><i class="fa-solid fa-spinner fa-spin" style="font-size:2rem"></i><p style="margin-top:0.5rem">Cargando catálogo...</p></div>
           </div>
         </div>
 
@@ -529,9 +521,9 @@
             <div class="card-body" style="padding:0">
               <div class="table-wrapper" style="border:none;border-radius:0">
                 <table class="table" aria-label="Lista de pedidos">
-                  <thead><tr><th>#</th><th>Cliente</th><th>Productos</th><th>Total</th><th>Estado</th><th>Cambiar estado</th></tr></thead>
+                  <thead><tr><th>#</th><th>Cliente</th><th>Productos</th><th>Entrega</th><th>Total</th><th>Estado</th><th>Cambiar estado</th></tr></thead>
                   <tbody id="pedidosTableBody">
-                    <tr><td colspan="6" style="text-align:center;padding:2rem"><i class="fa-solid fa-spinner fa-spin"></i> Cargando...</td></tr>
+                    <tr><td colspan="7" style="text-align:center;padding:2rem"><i class="fa-solid fa-spinner fa-spin"></i> Cargando...</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -634,6 +626,64 @@
           </div>
         </div>
 
+        <!-- ── SECCIÓN: RESPALDOS / BACKUP ── -->
+        <div class="dashboard-section" id="section-backups" style="display:none">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1.5rem;flex-wrap:wrap;gap:0.75rem">
+            <div>
+              <h2 style="font-family:var(--font-heading);font-size:1.5rem;color:var(--color-dark)"><i class="fa-solid fa-database"></i> Respaldos y Restauración (Backup)</h2>
+              <p style="color:var(--color-gray-500);font-size:0.875rem;margin-top:0.2rem">Administra copias de seguridad completas de la base de datos (Usuarios, Productos, Pedidos, Ventas)</p>
+            </div>
+            <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+              <button class="btn btn-primary" onclick="crearBackupServer()">
+                <i class="fa-solid fa-plus"></i> Crear Respaldo
+              </button>
+              <button class="btn btn-secondary" onclick="descargarBackupDirecto()">
+                <i class="fa-solid fa-download"></i> Descargar Copia JSON
+              </button>
+              <button class="btn btn-outline" onclick="document.getElementById('backupFileInput').click()">
+                <i class="fa-solid fa-upload"></i> Restaurar desde Archivo
+              </button>
+              <input type="file" id="backupFileInput" accept=".json" style="display:none" onchange="restaurarBackupDesdeArchivo(event)">
+            </div>
+          </div>
+
+          <!-- Banner Informativo -->
+          <div style="background:var(--color-warm-100);border-radius:var(--radius-md);padding:1rem 1.25rem;border:1px solid rgba(196,154,74,0.3);margin-bottom:1.5rem;display:flex;align-items:center;gap:1rem">
+            <div style="font-size:1.8rem;color:var(--color-primary)"><i class="fa-solid fa-shield-halved"></i></div>
+            <div>
+              <strong style="font-size:0.9rem;color:var(--color-dark);display:block;margin-bottom:0.15rem">Seguridad e Integridad de Datos</strong>
+              <span style="font-size:0.82rem;color:var(--color-gray-700)">Los respaldos contienen toda la información crítica del sistema. Puedes guardarlos en el servidor, descargarlos a tu equipo o restaurar una copia previa.</span>
+            </div>
+          </div>
+
+          <!-- Tabla de Respaldos Guardados -->
+          <div class="card">
+            <div class="card-header" style="display:flex;justify-content:space-between;align-items:center">
+              <h3 class="card-title"><i class="fa-solid fa-box-archive"></i> Historial de Copias de Seguridad</h3>
+              <button class="btn btn-sm btn-outline" onclick="loadBackupsTable()"><i class="fa-solid fa-rotate"></i> Actualizar</button>
+            </div>
+            <div class="table-responsive">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Archivo de Respaldo</th>
+                    <th>Fecha de Creación</th>
+                    <th>Tamaño</th>
+                    <th style="text-align:right">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="backupsTableBody">
+                  <tr>
+                    <td colspan="4" style="text-align:center;padding:2rem;color:var(--color-gray-400)">
+                      <i class="fa-solid fa-spinner fa-spin" style="font-size:1.5rem;display:block;margin-bottom:0.5rem"></i>Cargando respaldos...
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
       </main>
     </div>
   </div>
@@ -645,11 +695,6 @@
   <script src="/js/dashboard.js"></script>
   <script>
     // Exponer funciones globales para onclick en HTML
-    function loadAdminStats()   { return window._loadAdminStats   && window._loadAdminStats(); }
-    function loadUsersTable()   { return window._loadUsersTable   && window._loadUsersTable(); }
-    function changeUserRole(id) { return window.changeUserRole    && window.changeUserRole(id); }
-    function deleteUser(id, n)  { return window.deleteUser        && window.deleteUser(id, n); }
-    function loadPedidosAdmin(e,d,h) { return window._loadPedidosTable && window._loadPedidosTable(e,d,h); }
     function filtrarPedidos() {
       const e = document.getElementById('filtroEstadoPedido')?.value || '';
       const d = document.getElementById('pedidoFechaDesde')?.value  || '';
