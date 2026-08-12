@@ -1,8 +1,22 @@
 const express = require('express');
+const multer = require('multer');
 const { Producto } = require('../database');
 const { verifyToken, requirePermission } = require('../middleware/auth');
+const cloudinary = require('../config/cloudinary');
 
 const router = express.Router();
+
+// ── Multer: almacenamiento en memoria (no guardar en disco) ────
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB máximo
+  fileFilter: (_req, file, cb) => {
+    if (!file.mimetype.startsWith('image/')) {
+      return cb(new Error('Solo se permiten archivos de imagen.'));
+    }
+    cb(null, true);
+  }
+});
 
 // ── Helper: notificar cambios de catálogo en tiempo real ───────
 function emitProductosCambiados(req) {
@@ -135,6 +149,58 @@ router.delete('/:id', verifyToken, requirePermission('products.manage'), async (
   } catch (err) {
     return res.status(500).json({ success: false, message: 'Error interno del servidor.' });
   }
+});
+
+// ── POST /api/productos/upload-imagen — subir imagen a Cloudinary ─
+router.post('/upload-imagen', verifyToken, requirePermission('products.manage'), upload.single('imagen'), async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ success: false, message: 'No se recibió ningún archivo de imagen.' });
+    }
+
+    // Verificar que Cloudinary esté configurado
+    if (!process.env.CLOUDINARY_CLOUD_NAME) {
+      return res.status(503).json({
+        success: false,
+        message: 'Cloudinary no está configurado en el servidor. Configura las variables de entorno.'
+      });
+    }
+
+    // Subir desde buffer en memoria → Cloudinary (sin tocar el disco)
+    const result = await new Promise((resolve, reject) => {
+      const stream = cloudinary.uploader.upload_stream(
+        {
+          folder: 'la-preferida/productos',
+          allowed_formats: ['jpg', 'jpeg', 'png', 'webp', 'gif'],
+          transformation: [{ width: 800, height: 800, crop: 'limit', quality: 'auto' }]
+        },
+        (error, result) => {
+          if (error) return reject(error);
+          resolve(result);
+        }
+      );
+      stream.end(req.file.buffer);
+    });
+
+    return res.json({ success: true, url: result.secure_url });
+  } catch (err) {
+    console.error('Error al subir imagen a Cloudinary:', err);
+    return res.status(500).json({ success: false, message: 'Error al subir la imagen.' });
+  }
+});
+
+// ── Multer error handler ────────────────────────────────────────
+router.use((err, _req, res, _next) => {
+  if (err instanceof multer.MulterError) {
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      return res.status(400).json({ success: false, message: 'El archivo supera el tamaño máximo de 5 MB.' });
+    }
+    return res.status(400).json({ success: false, message: err.message });
+  }
+  if (err && err.message) {
+    return res.status(400).json({ success: false, message: err.message });
+  }
+  _next(err);
 });
 
 module.exports = router;

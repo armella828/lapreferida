@@ -3,7 +3,10 @@
    Login + Register lógica del cliente
    ============================================= */
 
-const API_BASE = '/api';
+// URL base del backend — inyectada desde window.__API_URL__ (definida en cada HTML
+// mediante %VITE_API_URL% que Vite reemplaza en build y en el servidor de desarrollo).
+// Si no está definida, usa ruta relativa para compatibilidad local.
+const API_BASE = (typeof window !== 'undefined' && window.__API_URL__ ? window.__API_URL__ : '') + '/api';
 
 // ── Utilidades ──────────────────────────────────
 function showAlert(container, message, type = 'error') {

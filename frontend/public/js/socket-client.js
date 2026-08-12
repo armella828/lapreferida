@@ -6,7 +6,12 @@
 (function () {
   'use strict';
 
-  const SOCKET_URL = window.location.origin;
+  // URL del servidor Socket.IO.
+  // En producción (Vercel + Render): usa la URL del backend (VITE_API_URL).
+  // En desarrollo o mismo origen: usa window.location.origin como fallback.
+  const SOCKET_URL = (window.__API_URL__ && window.__API_URL__ !== '')
+    ? window.__API_URL__
+    : window.location.origin;
   let socket = null;
 
   // ── Inicializar Socket.IO ────────────────────────────────────

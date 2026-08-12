@@ -35,3 +35,10 @@ services:
         sync: false
       - key: CORS_ORIGIN
         sync: false
+      # ---- Cloudinary (imágenes de productos) ----
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false

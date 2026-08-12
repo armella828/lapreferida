@@ -1,0 +1,31 @@
+{
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "framework": "vite",
+  "routes": [
+    {
+      "src": "/dashboard-admin.html",
+      "dest": "/dashboard-admin.html"
+    },
+    {
+      "src": "/dashboard-empleado.html",
+      "dest": "/dashboard-empleado.html"
+    },
+    {
+      "src": "/dashboard-cliente.html",
+      "dest": "/dashboard-cliente.html"
+    },
+    {
+      "src": "/login.html",
+      "dest": "/login.html"
+    },
+    {
+      "src": "/register.html",
+      "dest": "/register.html"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/$1"
+    }
+  ]
+}

@@ -116,98 +116,10 @@
       </p>
     </div>
 
-    <div class="products-grid" role="list" aria-label="Productos destacados" style="max-width:1200px;margin:0 auto">
-      
-      <article class="product-card" role="listitem">
-        <div class="product-image">
-          <img src="/img/pan_dulce.png" alt="Pan Dulce" loading="lazy" />
-          <span class="product-tag"><i class="fa-solid fa-fire"></i> Popular</span>
-        </div>
-        <div class="product-body">
-          <span class="product-category"><i class="fa-solid fa-bread-slice"></i> Pan Dulce</span>
-          <h3 class="product-name">Pan Dulce</h3>
-          <p class="product-desc">Suaves y esponjosos, horneados cada mañana. Su textura tierna y sabor dulce lo hacen irresistible.</p>
-          <div class="product-footer">
-            <span class="product-price">Bs. 1.50</span>
-            <a href="/register.html" class="btn btn-primary btn-sm" id="productBtn1">
-              <i class="fa-solid fa-cart-plus"></i> Ordenar
-            </a>
-          </div>
-        </div>
-      </article>
-
-      <article class="product-card" role="listitem">
-        <div class="product-image">
-          <img src="/img/pan_panchito.jpg" alt="Pan Panchito" loading="lazy" />
-          <span class="product-tag"><i class="fa-solid fa-heart"></i> Favorito</span>
-        </div>
-        <div class="product-body">
-          <span class="product-category"><i class="fa-solid fa-bread-slice"></i> Pan Salado</span>
-          <h3 class="product-name">Pan Panchito</h3>
-          <p class="product-desc">Pan alargado con corteza dorada y miga suave. Perfecto para acompañar cualquier comida.</p>
-          <div class="product-footer">
-            <span class="product-price">Bs. 1.00</span>
-            <a href="/register.html" class="btn btn-primary btn-sm" id="productBtn2">
-              <i class="fa-solid fa-cart-plus"></i> Ordenar
-            </a>
-          </div>
-        </div>
-      </article>
-
-      <article class="product-card" role="listitem">
-        <div class="product-image">
-          <img src="/img/sobadito.jpg" alt="Sobadito" loading="lazy" />
-          <span class="product-tag"><i class="fa-solid fa-leaf"></i> Artesanal</span>
-        </div>
-        <div class="product-body">
-          <span class="product-category"><i class="fa-solid fa-wheat-awn"></i> Pan Artesanal</span>
-          <h3 class="product-name">Sobadito</h3>
-          <p class="product-desc">Pan rústico sobado a mano, con corteza crujiente y miga esponjosa de sabor inigualable.</p>
-          <div class="product-footer">
-            <span class="product-price">Bs. 1.25</span>
-            <a href="/register.html" class="btn btn-primary btn-sm" id="productBtn3">
-              <i class="fa-solid fa-cart-plus"></i> Ordenar
-            </a>
-          </div>
-        </div>
-      </article>
-
-      <article class="product-card" role="listitem">
-        <div class="product-image">
-          <img src="/img/espiral.jpg" alt="Espiral" loading="lazy" />
-          <span class="product-tag"><i class="fa-solid fa-star"></i> Especial</span>
-        </div>
-        <div class="product-body">
-          <span class="product-category"><i class="fa-solid fa-cookie-bite"></i> Repostería</span>
-          <h3 class="product-name">Espiral</h3>
-          <p class="product-desc">Rollo de pan dulce en espiral con relleno de canela y azúcar. Crujiente por fuera, suave por dentro.</p>
-          <div class="product-footer">
-            <span class="product-price">Bs. 2.00</span>
-            <a href="/register.html" class="btn btn-primary btn-sm" id="productBtn4">
-              <i class="fa-solid fa-cart-plus"></i> Ordenar
-            </a>
-          </div>
-        </div>
-      </article>
-
-      <article class="product-card" role="listitem">
-        <div class="product-image">
-          <img src="/img/pan_sobadito.png" alt="Pan de Leche" loading="lazy" />
-          <span class="product-tag" style="background:linear-gradient(135deg,#C49A4A,#e8c97a);color:#2C1A0E"><i class="fa-solid fa-trophy"></i> Top</span>
-        </div>
-        <div class="product-body">
-          <span class="product-category"><i class="fa-solid fa-bread-slice"></i> Pan Salado</span>
-          <h3 class="product-name">Pan de Leche</h3>
-          <p class="product-desc">Redondo, brillante y con corteza suave. Nuestro pan de leche clásico que nunca falla.</p>
-          <div class="product-footer">
-            <span class="product-price">Bs. 1.00</span>
-            <a href="/register.html" class="btn btn-primary btn-sm" id="productBtn5">
-              <i class="fa-solid fa-cart-plus"></i> Ordenar
-            </a>
-          </div>
-        </div>
-      </article>
-
+    <div class="products-grid" role="list" aria-label="Productos destacados" style="max-width:1200px;margin:0 auto" id="homeProductsGrid">
+      <div style="text-align:center;padding:3rem;color:var(--color-gray-500);grid-column:1/-1">
+        <i class="fa-solid fa-spinner fa-spin" style="font-size:2rem;margin-bottom:1rem"></i><br>Cargando nuestros deliciosos productos...
+      </div>
     </div>
   </section>
 
@@ -326,6 +238,7 @@
     </div>
   </footer>
 
+  <script>window.__API_URL__ = '%VITE_API_URL%';</script>
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.all.min.js"></script>
   <script src="/js/dashboard.js"></script>
   <script>

@@ -4,12 +4,15 @@
    Mantiene toda la funcionalidad Sprint 1-3
    ============================================= */
 
-const API_BASE = '/api';
+// URL base del backend — inyectada desde window.__API_URL__ (definida en cada HTML
+// mediante %VITE_API_URL% que Vite reemplaza en build y en el servidor de desarrollo).
+// Si no está definida, usa ruta relativa para compatibilidad local.
+const API_BASE = (typeof window !== 'undefined' && window.__API_URL__ ? window.__API_URL__ : '') + '/api';
 
 // ── Session helpers ─────────────────────────────
 function getSession() {
   const token = localStorage.getItem('lp_token');
-  const user  = localStorage.getItem('lp_user');
+  const user = localStorage.getItem('lp_user');
   if (token && user) return { token, user: JSON.parse(user) };
   return null;
 }
@@ -139,12 +142,12 @@ function requireAuth(allowedRoles) {
 
 // ── Sidebar helpers ─────────────────────────────
 function initSidebar(user) {
-  const sidebarName   = document.getElementById('sidebarUserName');
-  const sidebarRole   = document.getElementById('sidebarUserRole');
+  const sidebarName = document.getElementById('sidebarUserName');
+  const sidebarRole = document.getElementById('sidebarUserRole');
   const sidebarAvatar = document.getElementById('sidebarAvatar');
 
-  if (sidebarName)   sidebarName.textContent   = `${user.nombre} ${user.apellido}`;
-  if (sidebarRole)   sidebarRole.textContent   = user.nombre_rol;
+  if (sidebarName) sidebarName.textContent = `${user.nombre} ${user.apellido}`;
+  if (sidebarRole) sidebarRole.textContent = user.nombre_rol;
   if (sidebarAvatar) sidebarAvatar.textContent = user.nombre.charAt(0).toUpperCase();
 
   // Logout
@@ -158,8 +161,8 @@ function initSidebar(user) {
 
   // Sidebar toggle (mobile)
   const toggleBtn = document.getElementById('sidebarToggle');
-  const sidebar   = document.getElementById('sidebar');
-  const overlay   = document.getElementById('sidebarOverlay');
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('sidebarOverlay');
 
   if (toggleBtn && sidebar) {
     toggleBtn.addEventListener('click', () => {
@@ -226,11 +229,11 @@ async function initAdminDashboard() {
   }
 
   // Exponer para window
-  window._loadAdminStats    = loadAdminStats;
-  window._loadUsersTable    = loadUsersTable;
-  window._loadDashboardStats= loadDashboardStats;
+  window._loadAdminStats = loadAdminStats;
+  window._loadUsersTable = loadUsersTable;
+  window._loadDashboardStats = loadDashboardStats;
   window._loadDashboardCharts = loadDashboardCharts;
-  window._loadPedidosTable  = loadPedidosAdmin;
+  window._loadPedidosTable = loadPedidosAdmin;
   window._loadProductosAdmin = loadProductosAdmin;
 }
 
@@ -241,10 +244,10 @@ async function loadAdminStats() {
 
     const { stats, ultimosUsuarios } = data;
     const elems = {
-      'statTotal':     stats.totalUsuarios,
-      'statAdmins':    stats.totalAdmins,
+      'statTotal': stats.totalUsuarios,
+      'statAdmins': stats.totalAdmins,
       'statEmpleados': stats.totalEmpleados,
-      'statClientes':  stats.totalClientes
+      'statClientes': stats.totalClientes
     };
     Object.entries(elems).forEach(([id, val]) => {
       const el = document.getElementById(id);
@@ -300,9 +303,9 @@ async function loadUsersTable() {
         <td>
           <div class="action-btns" style="display:flex;gap:0.35rem;align-items:center">
             <select id="rol-${u.id}" class="role-select" title="Cambiar rol">
-              <option value="1" ${u.rol_id===1?'selected':''}>Admin</option>
-              <option value="2" ${u.rol_id===2?'selected':''}>Empleado</option>
-              <option value="3" ${u.rol_id===3?'selected':''}>Cliente</option>
+              <option value="1" ${u.rol_id === 1 ? 'selected' : ''}>Admin</option>
+              <option value="2" ${u.rol_id === 2 ? 'selected' : ''}>Empleado</option>
+              <option value="3" ${u.rol_id === 3 ? 'selected' : ''}>Cliente</option>
             </select>
             <button class="btn btn-warning btn-sm btn-icon" onclick="changeUserRole(${u.id})" title="Guardar rol">
               <i class="fa-solid fa-floppy-disk"></i>
@@ -364,17 +367,17 @@ async function loadDashboardStats() {
 
     // KPI Cards
     const ids = {
-      'kpiProductos':   stats.totalProductos,
-      'kpiClientes':    stats.totalClientes,
-      'kpiEmpleados':   stats.totalEmpleados,
-      'kpiPedidos':     stats.totalPedidos,
-      'kpiPendientes':  stats.pedidosPendientes,
-      'kpiPrep':        stats.pedidosPrep,
-      'kpiEntregados':  stats.pedidosEntregados,
-      'kpiBajoStock':   stats.stockBajoCount,
-      'kpiVentasHoy':   `Bs. ${stats.ventasHoy}`,
-      'kpiVentasMes':   `Bs. ${stats.ventasMes}`,
-      'kpiIngresos':    `Bs. ${stats.ventasTotal}`,
+      'kpiProductos': stats.totalProductos,
+      'kpiClientes': stats.totalClientes,
+      'kpiEmpleados': stats.totalEmpleados,
+      'kpiPedidos': stats.totalPedidos,
+      'kpiPendientes': stats.pedidosPendientes,
+      'kpiPrep': stats.pedidosPrep,
+      'kpiEntregados': stats.pedidosEntregados,
+      'kpiBajoStock': stats.stockBajoCount,
+      'kpiVentasHoy': `Bs. ${stats.ventasHoy}`,
+      'kpiVentasMes': `Bs. ${stats.ventasMes}`,
+      'kpiIngresos': `Bs. ${stats.ventasTotal}`,
     };
     Object.entries(ids).forEach(([id, val]) => {
       const el = document.getElementById(id);
@@ -449,7 +452,7 @@ async function loadDashboardCharts() {
     // Chart 2: Ventas por mes (últimos 12 meses)
     const ctxMes = document.getElementById('chartVentasMes');
     if (ctxMes) {
-      const meses = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+      const meses = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
       chartsInstances.mes = new Chart(ctxMes, {
         type: 'line',
         data: {
@@ -475,7 +478,7 @@ async function loadDashboardCharts() {
     // Chart 3: Productos más vendidos (Doughnut)
     const ctxProd = document.getElementById('chartProductos');
     if (ctxProd && productosMasVendidos.length > 0) {
-      const colors = ['#7B4F2E','#C49A4A','#2E7D52','#1A6FA8','#8E44AD','#E67E22','#E74C3C','#16A085'];
+      const colors = ['#7B4F2E', '#C49A4A', '#2E7D52', '#1A6FA8', '#8E44AD', '#E67E22', '#E74C3C', '#16A085'];
       chartsInstances.prod = new Chart(ctxProd, {
         type: 'doughnut',
         data: {
@@ -507,6 +510,23 @@ async function loadDashboardCharts() {
 // ══════════════════════════════════════════════
 //  GESTIÓN DE PRODUCTOS (Admin Sprint 4)
 // ══════════════════════════════════════════════
+
+// ── Helper: subir imagen a Cloudinary vía backend ─────────────
+async function uploadImagenProducto(file) {
+  const s = getSession();
+  const formData = new FormData();
+  formData.append('imagen', file);
+
+  const r = await fetch(`${API_BASE}/productos/upload-imagen`, {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${s?.token}` },
+    body: formData
+  });
+  const data = await r.json();
+  if (!data.success) throw new Error(data.message || 'Error al subir imagen');
+  return data.url;
+}
+
 let allProductos = [];
 
 async function loadProductosAdmin() {
@@ -525,18 +545,18 @@ function renderProductosTable(productos) {
     container.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:3rem;color:var(--color-gray-400)"><i class="fa-solid fa-store" style="font-size:3rem;display:block;margin-bottom:1rem"></i>Sin productos</div>';
     return;
   }
-  
+
   container.innerHTML = productos.map(p => {
     const tagConfig = { 'pan-dulce': { label: '🔥 Popular', class: '' }, 'pan-salado': { label: '❤️ Favorito', class: '' }, artesanal: { label: '🌿 Artesanal', class: '' }, reposteria: { label: '⭐ Especial', class: '' } };
     const tag = tagConfig[p.categoria] || { label: '🥖 Nuevo' };
     const sinStock = p.stock === 0;
-    
+
     return `
       <article class="product-card${sinStock ? ' product-out' : ''}" role="listitem" data-cat="${p.categoria}" data-name="${p.nombre.toLowerCase()}" data-id="${p.id}" style="${!p.activo ? 'opacity:0.6;filter:grayscale(0.8)' : ''}">
         <div class="product-image" style="position:relative">
           ${p.imagen ? `<img src="${p.imagen}" alt="${p.nombre}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
                         <div style="display:none;align-items:center;justify-content:center;height:100%;font-size:3.5rem;background:rgba(123,79,46,0.05)">🥖</div>`
-                      : `<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:3.5rem;background:rgba(123,79,46,0.05)">🥖</div>`}
+        : `<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:3.5rem;background:rgba(123,79,46,0.05)">🥖</div>`}
           <span class="product-tag">${tag.label}</span>
           ${sinStock ? '<div style="position:absolute;inset:0;background:rgba(0,0,0,0.4);display:flex;align-items:center;justify-content:center;border-radius:inherit"><span style="color:white;font-weight:700;font-size:0.9rem;background:rgba(231,76,60,0.9);padding:0.4rem 1rem;border-radius:999px">Sin stock</span></div>' : ''}
           ${!p.activo ? '<div style="position:absolute;inset:0;background:rgba(255,255,255,0.7);display:flex;align-items:center;justify-content:center;border-radius:inherit"><span style="color:var(--color-error);font-weight:800;font-size:1.1rem;border:2px solid var(--color-error);padding:0.5rem 1rem;transform:rotate(-15deg)">INACTIVO</span></div>' : ''}
@@ -592,21 +612,46 @@ async function showCrearProductoModal() {
             <option value="reposteria">Repostería</option>
           </select>
         </div>
+        <div>
+          <label style="font-size:0.8rem;font-weight:600;color:#555">Imagen</label>
+          <input id="swal-imagen-file" type="file" accept="image/*" class="swal2-input" style="margin:0.25rem 0 0;padding:0.35rem">
+          <small style="color:#888;display:block;margin-top:0.2rem">Selecciona una imagen (JPG/PNG/WebP, máx 5 MB). Se subirá a Cloudinary.</small>
+          <small id="swal-upload-status" style="color:#7B4F2E;display:none">⏳ Subiendo imagen...</small>
+          <input id="swal-imagen-url" type="hidden" value="">
+        </div>
       </div>`,
     confirmButtonText: 'Crear producto',
     confirmButtonColor: '#7B4F2E',
     cancelButtonText: 'Cancelar',
     showCancelButton: true,
-    preConfirm: () => {
+    preConfirm: async () => {
       const nombre = document.getElementById('swal-nombre').value.trim();
       const precio = parseFloat(document.getElementById('swal-precio').value);
       if (!nombre || isNaN(precio)) { Swal.showValidationMessage('Nombre y precio son obligatorios'); return false; }
+      // Subir imagen si se seleccionó
+      const fileInput = document.getElementById('swal-imagen-file');
+      let imagenUrl = '';
+      if (fileInput && fileInput.files && fileInput.files[0]) {
+        const statusEl = document.getElementById('swal-upload-status');
+        if (statusEl) statusEl.style.display = 'block';
+        Swal.showLoading();
+        try {
+          imagenUrl = await uploadImagenProducto(fileInput.files[0]);
+        } catch (err) {
+          Swal.showValidationMessage('Error al subir imagen: ' + err.message);
+          return false;
+        } finally {
+          Swal.hideLoading();
+          if (statusEl) statusEl.style.display = 'none';
+        }
+      }
       return {
         nombre,
         descripcion: document.getElementById('swal-desc').value.trim(),
         precio,
         stock: parseInt(document.getElementById('swal-stock').value) || 0,
-        categoria: document.getElementById('swal-cat').value
+        categoria: document.getElementById('swal-cat').value,
+        imagen: imagenUrl || undefined
       };
     }
   });
@@ -631,25 +676,55 @@ async function editProducto(id) {
         </div>
         <div><label style="font-size:0.8rem;font-weight:600;color:#555">Categoría</label>
           <select id="swal-cat" class="swal2-input" style="margin:0.25rem 0 0">
-            <option value="general" ${p.categoria==='general'?'selected':''}>General</option>
-            <option value="pan-dulce" ${p.categoria==='pan-dulce'?'selected':''}>Pan Dulce</option>
-            <option value="pan-salado" ${p.categoria==='pan-salado'?'selected':''}>Pan Salado</option>
-            <option value="artesanal" ${p.categoria==='artesanal'?'selected':''}>Artesanal</option>
-            <option value="reposteria" ${p.categoria==='reposteria'?'selected':''}>Repostería</option>
+            <option value="general" ${p.categoria === 'general' ? 'selected' : ''}>General</option>
+            <option value="pan-dulce" ${p.categoria === 'pan-dulce' ? 'selected' : ''}>Pan Dulce</option>
+            <option value="pan-salado" ${p.categoria === 'pan-salado' ? 'selected' : ''}>Pan Salado</option>
+            <option value="artesanal" ${p.categoria === 'artesanal' ? 'selected' : ''}>Artesanal</option>
+            <option value="reposteria" ${p.categoria === 'reposteria' ? 'selected' : ''}>Repostería</option>
           </select>
+        </div>
+        <div>
+          <label style="font-size:0.8rem;font-weight:600;color:#555">Cambiar imagen</label>
+          ${p.imagen ? `<div style="margin:0.3rem 0;font-size:0.75rem;color:#888">Imagen actual: <a href="${p.imagen}" target="_blank" style="color:#7B4F2E">ver</a></div>` : ''}
+          <input id="swal-imagen-file" type="file" accept="image/*" class="swal2-input" style="margin:0.25rem 0 0;padding:0.35rem">
+          <small style="color:#888;display:block;margin-top:0.2rem">Opcional: selecciona una nueva imagen para reemplazar la actual.</small>
+          <small id="swal-upload-status" style="color:#7B4F2E;display:none">⏳ Subiendo imagen...</small>
         </div>
       </div>`,
     confirmButtonText: 'Guardar cambios',
     confirmButtonColor: '#7B4F2E',
     showCancelButton: true, cancelButtonText: 'Cancelar',
-    preConfirm: () => ({
-      nombre: document.getElementById('swal-nombre').value.trim(),
-      descripcion: document.getElementById('swal-desc').value.trim(),
-      precio: parseFloat(document.getElementById('swal-precio').value),
-      stock: parseInt(document.getElementById('swal-stock').value) || 0,
-      categoria: document.getElementById('swal-cat').value,
-      activo: true
-    })
+    preConfirm: async () => {
+      const nombre = document.getElementById('swal-nombre').value.trim();
+      const precio = parseFloat(document.getElementById('swal-precio').value);
+      if (!nombre || isNaN(precio)) { Swal.showValidationMessage('Nombre y precio son obligatorios'); return false; }
+      // Subir nueva imagen si se seleccionó
+      const fileInput = document.getElementById('swal-imagen-file');
+      let imagenUrl = p.imagen || '';
+      if (fileInput && fileInput.files && fileInput.files[0]) {
+        const statusEl = document.getElementById('swal-upload-status');
+        if (statusEl) statusEl.style.display = 'block';
+        Swal.showLoading();
+        try {
+          imagenUrl = await uploadImagenProducto(fileInput.files[0]);
+        } catch (err) {
+          Swal.showValidationMessage('Error al subir imagen: ' + err.message);
+          return false;
+        } finally {
+          Swal.hideLoading();
+          if (statusEl) statusEl.style.display = 'none';
+        }
+      }
+      return {
+        nombre,
+        descripcion: document.getElementById('swal-desc').value.trim(),
+        precio,
+        stock: parseInt(document.getElementById('swal-stock').value) || 0,
+        categoria: document.getElementById('swal-cat').value,
+        imagen: imagenUrl,
+        activo: true
+      };
+    }
   });
   if (!formValues) return;
   const data = await apiPut(`/productos/${id}`, formValues);
@@ -674,8 +749,8 @@ async function loadPedidosAdmin(filtroEstado = '', fechaDesde = '', fechaHasta =
   try {
     let url = '/pedidos?';
     if (filtroEstado) url += `estado=${filtroEstado}&`;
-    if (fechaDesde)   url += `fecha_desde=${fechaDesde}&`;
-    if (fechaHasta)   url += `fecha_hasta=${fechaHasta}&`;
+    if (fechaDesde) url += `fecha_desde=${fechaDesde}&`;
+    if (fechaHasta) url += `fecha_hasta=${fechaHasta}&`;
 
     const data = await apiGet(url);
     if (!data.success) return;
@@ -697,7 +772,7 @@ function renderPedidosTable(pedidos) {
       <td>${p.cliente ? `<div style="font-weight:600">${p.cliente.nombre} ${p.cliente.apellido}</div><div style="font-size:0.75rem;color:var(--color-gray-500)">${p.cliente.email}</div>` : '—'}</td>
       <td>
         <ul style="margin:0;padding:0;list-style:none;font-size:0.8rem">
-          ${(p.detalles || []).slice(0,3).map(d => `<li>${d.producto?.nombre || '—'} ×${d.cantidad}</li>`).join('')}
+          ${(p.detalles || []).slice(0, 3).map(d => `<li>${d.producto?.nombre || '—'} ×${d.cantidad}</li>`).join('')}
           ${p.detalles?.length > 3 ? `<li style="color:var(--color-gray-400)">+${p.detalles.length - 3} más</li>` : ''}
         </ul>
       </td>
@@ -844,9 +919,9 @@ function renderReporteVentas(data, contenedor) {
         <thead><tr><th>Período</th><th>Pedidos</th><th>Ingresos</th></tr></thead>
         <tbody>
           ${data.ventas.length === 0
-            ? '<tr><td colspan="3" style="text-align:center;padding:2rem;color:var(--color-gray-400)">Sin ventas en este período</td></tr>'
-            : data.ventas.map(v => `<tr><td>${v.periodo}</td><td>${v.total_pedidos}</td><td style="font-weight:700;color:var(--color-primary)">Bs. ${parseFloat(v.ingresos).toFixed(2)}</td></tr>`).join('')
-          }
+      ? '<tr><td colspan="3" style="text-align:center;padding:2rem;color:var(--color-gray-400)">Sin ventas en este período</td></tr>'
+      : data.ventas.map(v => `<tr><td>${v.periodo}</td><td>${v.total_pedidos}</td><td style="font-weight:700;color:var(--color-primary)">Bs. ${parseFloat(v.ingresos).toFixed(2)}</td></tr>`).join('')
+    }
         </tbody>
       </table>
     </div>`;
@@ -861,9 +936,9 @@ function renderReporteProductos(data, contenedor) {
         <thead><tr><th>#</th><th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock</th><th>Unidades vendidas</th><th>Ingresos</th></tr></thead>
         <tbody>
           ${data.masVendidos.length === 0
-            ? '<tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--color-gray-400)">Sin ventas registradas aún</td></tr>'
-            : data.masVendidos.map((p, i) => `<tr><td>${i+1}</td><td style="font-weight:600">${p.nombre}</td><td>${p.categoria||'—'}</td><td>Bs. ${parseFloat(p.precio||0).toFixed(2)}</td><td>${getStockBadge(p.stock||0)}</td><td style="text-align:center">${p.total_vendido}</td><td style="font-weight:700;color:var(--color-primary)">Bs. ${parseFloat(p.ingresos||0).toFixed(2)}</td></tr>`).join('')
-          }
+      ? '<tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--color-gray-400)">Sin ventas registradas aún</td></tr>'
+      : data.masVendidos.map((p, i) => `<tr><td>${i + 1}</td><td style="font-weight:600">${p.nombre}</td><td>${p.categoria || '—'}</td><td>Bs. ${parseFloat(p.precio || 0).toFixed(2)}</td><td>${getStockBadge(p.stock || 0)}</td><td style="text-align:center">${p.total_vendido}</td><td style="font-weight:700;color:var(--color-primary)">Bs. ${parseFloat(p.ingresos || 0).toFixed(2)}</td></tr>`).join('')
+    }
         </tbody>
       </table>
     </div>
@@ -873,9 +948,9 @@ function renderReporteProductos(data, contenedor) {
         <thead><tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock actual</th></tr></thead>
         <tbody>
           ${data.bajoStock.length === 0
-            ? '<tr><td colspan="4" style="text-align:center;padding:1.5rem;color:var(--color-success)">✅ Todos los productos tienen stock suficiente</td></tr>'
-            : data.bajoStock.map(p => `<tr><td style="font-weight:600">${p.nombre}</td><td>${p.categoria||'—'}</td><td>Bs. ${parseFloat(p.precio).toFixed(2)}</td><td>${getStockBadge(p.stock)}</td></tr>`).join('')
-          }
+      ? '<tr><td colspan="4" style="text-align:center;padding:1.5rem;color:var(--color-success)">✅ Todos los productos tienen stock suficiente</td></tr>'
+      : data.bajoStock.map(p => `<tr><td style="font-weight:600">${p.nombre}</td><td>${p.categoria || '—'}</td><td>Bs. ${parseFloat(p.precio).toFixed(2)}</td><td>${getStockBadge(p.stock)}</td></tr>`).join('')
+    }
         </tbody>
       </table>
     </div>`;
@@ -889,9 +964,9 @@ function renderReporteClientes(data, contenedor) {
         <thead><tr><th>#</th><th>Cliente</th><th>Email</th><th>Teléfono</th><th>Pedidos</th><th>Total gastado</th></tr></thead>
         <tbody>
           ${data.clientes.length === 0
-            ? '<tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--color-gray-400)">Sin clientes</td></tr>'
-            : data.clientes.map((c, i) => `<tr><td>${i+1}</td><td style="font-weight:600">${c.nombre} ${c.apellido}</td><td style="font-size:0.85rem;color:var(--color-gray-500)">${c.email}</td><td>${c.telefono||'—'}</td><td style="text-align:center"><strong>${c.total_pedidos}</strong></td><td style="font-weight:700;color:var(--color-primary)">Bs. ${c.total_gastado.toFixed(2)}</td></tr>`).join('')
-          }
+      ? '<tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--color-gray-400)">Sin clientes</td></tr>'
+      : data.clientes.map((c, i) => `<tr><td>${i + 1}</td><td style="font-weight:600">${c.nombre} ${c.apellido}</td><td style="font-size:0.85rem;color:var(--color-gray-500)">${c.email}</td><td>${c.telefono || '—'}</td><td style="text-align:center"><strong>${c.total_pedidos}</strong></td><td style="font-weight:700;color:var(--color-primary)">Bs. ${c.total_gastado.toFixed(2)}</td></tr>`).join('')
+    }
         </tbody>
       </table>
     </div>`;
@@ -906,9 +981,9 @@ function renderReportePedidosEstado(data, contenedor) {
         <thead><tr><th>Estado</th><th>Cantidad de pedidos</th></tr></thead>
         <tbody>
           ${data.pedidos.length === 0
-            ? '<tr><td colspan="2" style="text-align:center;padding:2rem;color:var(--color-gray-400)">Sin pedidos</td></tr>'
-            : data.pedidos.map(p => `<tr><td>${getEstadoBadgeHtml(p.estado)}</td><td style="font-weight:700;font-size:1.1rem">${p.cantidad}</td></tr>`).join('')
-          }
+      ? '<tr><td colspan="2" style="text-align:center;padding:2rem;color:var(--color-gray-400)">Sin pedidos</td></tr>'
+      : data.pedidos.map(p => `<tr><td>${getEstadoBadgeHtml(p.estado)}</td><td style="font-weight:700;font-size:1.1rem">${p.cantidad}</td></tr>`).join('')
+    }
         </tbody>
       </table>
     </div>`;
@@ -920,7 +995,7 @@ async function exportarReporte(formato) {
   const fechaHasta = currentReporteData.fechaHasta || '';
   const session = getSession();
 
-  let url = `/api/reportes/exportar/${formato}?tipo=${tipo}`;
+  let url = `${API_BASE}/reportes/exportar/${formato}?tipo=${tipo}`;
   if (fechaDesde) url += `&fecha_desde=${fechaDesde}`;
   if (fechaHasta) url += `&fecha_hasta=${fechaHasta}`;
 
@@ -944,12 +1019,12 @@ async function exportarReporte(formato) {
 // ── Badge helpers ──────────────────────────────
 function getEstadoBadgeHtml(estado) {
   const badges = {
-    pendiente:      '<span class="badge" style="background:rgba(52,152,219,0.12);color:#1A6FA8"><i class="fa-solid fa-clock"></i> Pendiente</span>',
-    aceptado:       '<span class="badge" style="background:rgba(196,154,74,0.12);color:#b7770d"><i class="fa-solid fa-check"></i> Aceptado</span>',
+    pendiente: '<span class="badge" style="background:rgba(52,152,219,0.12);color:#1A6FA8"><i class="fa-solid fa-clock"></i> Pendiente</span>',
+    aceptado: '<span class="badge" style="background:rgba(196,154,74,0.12);color:#b7770d"><i class="fa-solid fa-check"></i> Aceptado</span>',
     en_preparacion: '<span class="badge" style="background:rgba(230,126,34,0.12);color:#E67E22"><i class="fa-solid fa-fire"></i> En preparación</span>',
-    listo:          '<span class="badge" style="background:rgba(46,125,82,0.12);color:#2E7D52"><i class="fa-solid fa-check-double"></i> Listo</span>',
-    entregado:      '<span class="badge" style="background:rgba(46,125,82,0.12);color:#1e8449"><i class="fa-solid fa-circle-check"></i> Entregado</span>',
-    cancelado:      '<span class="badge" style="background:rgba(231,76,60,0.12);color:#E74C3C"><i class="fa-solid fa-circle-xmark"></i> Cancelado</span>',
+    listo: '<span class="badge" style="background:rgba(46,125,82,0.12);color:#2E7D52"><i class="fa-solid fa-check-double"></i> Listo</span>',
+    entregado: '<span class="badge" style="background:rgba(46,125,82,0.12);color:#1e8449"><i class="fa-solid fa-circle-check"></i> Entregado</span>',
+    cancelado: '<span class="badge" style="background:rgba(231,76,60,0.12);color:#E74C3C"><i class="fa-solid fa-circle-xmark"></i> Cancelado</span>',
   };
   return badges[estado] || `<span class="badge">${estado}</span>`;
 }
@@ -1000,7 +1075,7 @@ async function loadPedidosEmpleado() {
     // Stats
     const setEl = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
     setEl('statPedidosHoy', pedidosHoy.length);
-    setEl('statEnProceso', pedidosHoy.filter(p => ['aceptado','en_preparacion'].includes(p.estado)).length);
+    setEl('statEnProceso', pedidosHoy.filter(p => ['aceptado', 'en_preparacion'].includes(p.estado)).length);
     setEl('statCompletados', pedidosHoy.filter(p => p.estado === 'entregado').length);
     setEl('statEnHorno', pedidosHoy.filter(p => p.estado === 'en_preparacion').length);
 
@@ -1012,7 +1087,7 @@ async function loadPedidosEmpleado() {
         : pedidosHoy.slice(0, 8).map(p => `
           <tr data-pedido-id="${p.id}">
             <td><strong>#${p.id}</strong> ${p.tipo_entrega === 'retiro' ? '<span title="Retiro en tienda" style="margin-left:0.25rem">📍</span>' : ''}</td>
-            <td>${p.detalles?.slice(0,2).map(d => `${d.producto?.nombre || '—'} ×${d.cantidad}`).join(', ') || '—'}</td>
+            <td>${p.detalles?.slice(0, 2).map(d => `${d.producto?.nombre || '—'} ×${d.cantidad}`).join(', ') || '—'}</td>
             <td>${p.cliente ? `${p.cliente.nombre} ${p.cliente.apellido}` : '—'}</td>
             <td>${formatEntregaCell(p)}</td>
             <td class="pedido-estado-badge">${getEstadoBadgeHtml(p.estado)}</td>
@@ -1113,15 +1188,15 @@ function initClienteDashboard() {
   const welcomeName = document.getElementById('welcomeName');
   if (welcomeName) welcomeName.textContent = session.user.nombre;
 
-  const userEmail    = document.getElementById('userEmail');
+  const userEmail = document.getElementById('userEmail');
   const userTelefono = document.getElementById('userTelefono');
-  const userFecha    = document.getElementById('userFecha');
-  const userRol      = document.getElementById('userRol');
+  const userFecha = document.getElementById('userFecha');
+  const userRol = document.getElementById('userRol');
 
-  if (userEmail)    userEmail.textContent    = session.user.email;
+  if (userEmail) userEmail.textContent = session.user.email;
   if (userTelefono) userTelefono.textContent = session.user.telefono || 'No registrado';
-  if (userFecha)    userFecha.textContent    = new Date(session.user.fecha_creacion).toLocaleDateString('es-ES', { year:'numeric', month:'long', day:'numeric' });
-  if (userRol)      userRol.textContent      = session.user.nombre_rol;
+  if (userFecha) userFecha.textContent = new Date(session.user.fecha_creacion).toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric' });
+  if (userRol) userRol.textContent = session.user.nombre_rol;
 
   // Sprint 4: cargar catálogo y pedidos reales
   loadCatalogoCliente();
@@ -1162,7 +1237,7 @@ async function loadCatalogoCliente() {
           <div class="product-image" style="position:relative">
             ${p.imagen ? `<img src="${p.imagen}" alt="${p.nombre}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
                           <div style="display:none;align-items:center;justify-content:center;height:100%;font-size:3.5rem;background:rgba(123,79,46,0.05)">🥖</div>`
-                        : `<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:3.5rem;background:rgba(123,79,46,0.05)">🥖</div>`}
+          : `<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:3.5rem;background:rgba(123,79,46,0.05)">🥖</div>`}
             <span class="product-tag">${tag.label}</span>
             ${sinStock ? '<div style="position:absolute;inset:0;background:rgba(0,0,0,0.4);display:flex;align-items:center;justify-content:center;border-radius:inherit"><span style="color:white;font-weight:700;font-size:0.9rem;background:rgba(231,76,60,0.9);padding:0.4rem 1rem;border-radius:999px">Sin stock</span></div>' : ''}
           </div>
@@ -1173,9 +1248,9 @@ async function loadCatalogoCliente() {
             <div class="product-footer">
               <span class="product-price">Bs. ${parseFloat(p.precio).toFixed(2)}</span>
               ${sinStock
-                ? '<button class="btn btn-outline btn-sm" disabled><i class="fa-solid fa-ban"></i> Agotado</button>'
-                : `<button class="btn btn-primary btn-sm" onclick="agregarAlCarrito(${p.id},'${p.nombre}',${p.precio},'${p.imagen || ''}')" id="addCart${p.id}"><i class="fa-solid fa-cart-plus"></i> Agregar</button>`
-              }
+          ? '<button class="btn btn-outline btn-sm" disabled><i class="fa-solid fa-ban"></i> Agotado</button>'
+          : `<button class="btn btn-primary btn-sm" onclick="agregarAlCarrito(${p.id},'${p.nombre}',${p.precio},'${p.imagen || ''}')" id="addCart${p.id}"><i class="fa-solid fa-cart-plus"></i> Agregar</button>`
+        }
             </div>
           </div>
         </article>`;
@@ -1220,24 +1295,24 @@ function actualizarCarritoUI() {
   const count = Object.values(carrito).reduce((s, p) => s + p.cantidad, 0);
   const badge = document.getElementById('cartBadge');
   const headerCount = document.getElementById('cartHeaderCount');
-  
+
   if (badge) { badge.textContent = count; badge.style.display = count > 0 ? 'flex' : 'none'; }
   if (headerCount) { headerCount.textContent = `(${count})`; }
-  
+
   const subtotal1 = document.getElementById('cartSubtotal1');
   const total1 = document.getElementById('carritoTotal1');
   const subtotal2 = document.getElementById('cartSubtotal2');
   const shippingEl = document.getElementById('cartShipping');
   const total2 = document.getElementById('carritoTotal2');
-  
+
   if (subtotal1) subtotal1.textContent = `Bs. ${carritoTotal.toFixed(2)}`;
   if (total1) total1.textContent = `Bs. ${carritoTotal.toFixed(2)}`;
   if (subtotal2) subtotal2.textContent = `Bs. ${carritoTotal.toFixed(2)}`;
-  
+
   const finalTotal = carritoTotal + cartDeliveryCost;
   if (shippingEl) shippingEl.textContent = cartDeliveryCost === 0 ? 'Gratis' : `Bs. ${cartDeliveryCost.toFixed(2)}`;
   if (total2) total2.textContent = `Bs. ${finalTotal.toFixed(2)}`;
-  
+
   renderCarritoItems();
 }
 
@@ -1249,12 +1324,12 @@ function renderCarritoItems() {
     lista.innerHTML = '<p style="text-align:center;color:var(--color-gray-400);padding:2rem">Tu carrito está vacío</p>';
     return;
   }
-  
+
   lista.innerHTML = items.map(item => `
     <div style="display:flex;align-items:center;padding:1rem 0;border-bottom:1px solid var(--color-gray-100)">
-      ${item.imagen 
-        ? `<img src="${item.imagen}" style="width:50px;height:50px;object-fit:cover;border-radius:var(--radius-sm);margin-right:1rem;background:var(--color-gray-100)">` 
-        : `<div style="width:50px;height:50px;background:var(--color-gray-100);border-radius:var(--radius-sm);margin-right:1rem;display:flex;align-items:center;justify-content:center;font-size:1.5rem">🥖</div>`}
+      ${item.imagen
+      ? `<img src="${item.imagen}" style="width:50px;height:50px;object-fit:cover;border-radius:var(--radius-sm);margin-right:1rem;background:var(--color-gray-100)">`
+      : `<div style="width:50px;height:50px;background:var(--color-gray-100);border-radius:var(--radius-sm);margin-right:1rem;display:flex;align-items:center;justify-content:center;font-size:1.5rem">🥖</div>`}
       
       <div style="flex:1">
         <p style="font-weight:600;font-size:0.9rem;margin:0;color:var(--color-dark)">${item.nombre}</p>
@@ -1291,11 +1366,11 @@ function goToCartStep(step) {
     showToast('Tu carrito está vacío', 'warning');
     return;
   }
-  
+
   document.querySelectorAll('.cart-step').forEach(el => el.classList.remove('active'));
   const target = document.getElementById(`cartStep${step}`);
   if (target) target.classList.add('active');
-  
+
   if (step === 3) {
     const session = getSession();
     if (session && session.user) {
@@ -1314,13 +1389,13 @@ function goToCartStep(step) {
 function setDeliveryMode(mode) {
   cartDeliveryMode = mode;
   document.querySelectorAll('.delivery-tab').forEach(el => el.classList.remove('active'));
-  
+
   const tabRetiro = document.getElementById('tabRetiro');
   const tabDelivery = document.getElementById('tabDelivery');
   const opcionesRetiro = document.getElementById('retiroOptions');
   const opcionesDelivery = document.getElementById('deliveryOptions');
   const direccionGroup = document.getElementById('cartDireccionGroup');
-  
+
   if (mode === 'retiro') {
     if (tabRetiro) tabRetiro.classList.add('active');
     if (opcionesRetiro) opcionesRetiro.style.display = 'block';
@@ -1345,7 +1420,7 @@ async function obtenerUbicacionGPS() {
     return;
   }
   if (statusEl) statusEl.textContent = '📍 Obteniendo tu ubicación GPS...';
-  
+
   navigator.geolocation.getCurrentPosition(
     async (position) => {
       const { latitude, longitude } = position.coords;
@@ -1437,12 +1512,12 @@ async function realizarPedido() {
   if (!items.length) { showToast('Tu carrito está vacío', 'warning'); return; }
 
   const totalFinal = carritoTotal + cartDeliveryCost;
-  
+
   // Recopilar extras
   const notas = document.getElementById('notasPedido')?.value || '';
   const metodoPago = document.getElementById('metodoPago')?.value || 'Efectivo';
   const direccionInput = document.getElementById('cartDireccion')?.value || '';
-  
+
   let fechaEntrega = null;
   let horaEntrega = null;
   let direccionEntrega = null;
@@ -1461,12 +1536,19 @@ async function realizarPedido() {
 
   const finalNotas = notas;
 
+  // Cerramos el carrito antes de mostrar la confirmación
+  if (typeof closeCartDrawer === 'function') closeCartDrawer();
+
   const confirmed = await swalConfirm(
     '¿Confirmar pedido?',
     `Total: Bs. ${totalFinal.toFixed(2)} — ${items.length} producto(s) (${cartDeliveryMode === 'delivery' ? 'Delivery' : 'Retiro'})`,
     '✅ Confirmar'
   );
-  if (!confirmed) return;
+  if (!confirmed) {
+    const drawer = document.getElementById('cartDrawer');
+    if (drawer) drawer.classList.add('open');
+    return;
+  }
 
   const data = await apiPost('/pedidos', {
     items: items.map(i => ({ producto_id: i.id, cantidad: i.cantidad })),
@@ -1591,7 +1673,7 @@ async function verDetallePedido(pedidoId) {
   const productosList = document.getElementById('detailProductosList');
   const itemsCount = document.getElementById('detailItemsCount');
   const detalles = pedido.detalles || [];
-  
+
   if (itemsCount) {
     const totalCant = detalles.reduce((acc, d) => acc + d.cantidad, 0);
     itemsCount.textContent = `(${totalCant} producto${totalCant !== 1 ? 's' : ''})`;
@@ -1608,8 +1690,8 @@ async function verDetallePedido(pedidoId) {
 
       return `
         <div style="display:flex;align-items:center;padding:0.75rem;background:var(--color-gray-50, #F9FAFB);border:1px solid var(--color-gray-200, #E5E7EB);border-radius:var(--radius-md, 8px)">
-          ${img ? `<img src="${img}" alt="${nombre}" style="width:60px;height:60px;object-fit:cover;border-radius:var(--radius-sm, 6px);margin-right:1rem;background:white;border:1px solid var(--color-gray-200)">` 
-                : `<div style="width:60px;height:60px;background:var(--color-gray-200);border-radius:var(--radius-sm, 6px);margin-right:1rem;display:flex;align-items:center;justify-content:center;font-size:1.75rem">🥖</div>`}
+          ${img ? `<img src="${img}" alt="${nombre}" style="width:60px;height:60px;object-fit:cover;border-radius:var(--radius-sm, 6px);margin-right:1rem;background:white;border:1px solid var(--color-gray-200)">`
+          : `<div style="width:60px;height:60px;background:var(--color-gray-200);border-radius:var(--radius-sm, 6px);margin-right:1rem;display:flex;align-items:center;justify-content:center;font-size:1.75rem">🥖</div>`}
           <div style="flex:1">
             <h4 style="margin:0 0 0.25rem;font-size:0.9rem;color:var(--color-dark);font-weight:600">${nombre}</h4>
             <p style="margin:0;font-size:0.8rem;color:var(--color-gray-500)">
@@ -1629,7 +1711,7 @@ async function verDetallePedido(pedidoId) {
   if (detailFechaSol) {
     detailFechaSol.textContent = fechaPed.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   }
-  
+
   let fechaEntrega = fechaPed.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' });
   let horaEntrega = 'Lo antes posible (08:00 AM - 10:00 AM)';
   let notasLimpia = pedido.notas || '';
@@ -1763,7 +1845,7 @@ async function loadMisPedidos() {
               </li>`).join('')}
           </ul>
           <div style="display:flex;justify-content:space-between;align-items:center;padding-top:0.75rem;border-top:1px solid var(--color-gray-100)">
-            <span style="font-size:0.82rem;color:var(--color-gray-500)">${new Date(p.fecha_pedido).toLocaleDateString('es-ES', {year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'})}</span>
+            <span style="font-size:0.82rem;color:var(--color-gray-500)">${new Date(p.fecha_pedido).toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
             <span style="font-weight:800;font-size:1.1rem;color:var(--color-primary)">Total: Bs. ${parseFloat(p.total).toFixed(2)}</span>
           </div>
           <div style="display:flex;align-items:center;gap:0.5rem;margin-top:0.75rem;flex-wrap:wrap">
@@ -1779,24 +1861,24 @@ async function loadMisPedidos() {
 
 function getPedidoProgress(estado) {
   const steps = ['pendiente', 'aceptado', 'en_preparacion', 'listo', 'entregado'];
-  const icons  = ['fa-clock', 'fa-check', 'fa-fire', 'fa-check-double', 'fa-circle-check'];
+  const icons = ['fa-clock', 'fa-check', 'fa-fire', 'fa-check-double', 'fa-circle-check'];
   const labels = ['Pendiente', 'Aceptado', 'Preparando', 'Listo', 'Entregado'];
   if (estado === 'cancelado') return '<div style="text-align:center;padding:0.75rem;background:rgba(231,76,60,0.08);border-radius:8px;color:#E74C3C;font-size:0.875rem"><i class="fa-solid fa-circle-xmark"></i> Pedido cancelado</div>';
   const currentIdx = steps.indexOf(estado);
   return `
     <div style="display:flex;align-items:center;justify-content:space-between;margin:0.75rem 0;overflow-x:auto;padding:0.25rem 0">
       ${steps.map((s, i) => {
-        const done = i < currentIdx;
-        const active = i === currentIdx;
-        const color = done || active ? 'var(--color-primary)' : 'var(--color-gray-300)';
-        return `<div style="display:flex;flex-direction:column;align-items:center;flex:1;position:relative;min-width:55px">
+    const done = i < currentIdx;
+    const active = i === currentIdx;
+    const color = done || active ? 'var(--color-primary)' : 'var(--color-gray-300)';
+    return `<div style="display:flex;flex-direction:column;align-items:center;flex:1;position:relative;min-width:55px">
           ${i > 0 ? `<div style="position:absolute;top:14px;right:50%;width:100%;height:2px;background:${done ? 'var(--color-primary)' : 'var(--color-gray-200)'}"></div>` : ''}
           <div style="width:28px;height:28px;border-radius:50%;background:${active ? 'var(--color-primary)' : done ? 'rgba(123,79,46,0.12)' : 'var(--color-gray-200)'};border:2px solid ${color};display:flex;align-items:center;justify-content:center;position:relative;z-index:1">
             <i class="fa-solid ${icons[i]}" style="font-size:0.65rem;color:${color}"></i>
           </div>
-          <span style="font-size:0.6rem;margin-top:0.3rem;color:${color};font-weight:${active?'700':'400'};text-align:center">${labels[i]}</span>
+          <span style="font-size:0.6rem;margin-top:0.3rem;color:${color};font-weight:${active ? '700' : '400'};text-align:center">${labels[i]}</span>
         </div>`;
-      }).join('')}
+  }).join('')}
     </div>`;
 }
 
@@ -1823,12 +1905,12 @@ function animateNumber(el, target, duration = 800) {
 // ── Navbar home ──────────────────────────────────
 function initHomeNavbar() {
   const session = getSession();
-  const loginBtn    = document.getElementById('navLoginBtn');
+  const loginBtn = document.getElementById('navLoginBtn');
   const registerBtn = document.getElementById('navRegisterBtn');
-  const dashboardBtn= document.getElementById('navDashboardBtn');
+  const dashboardBtn = document.getElementById('navDashboardBtn');
 
   if (session) {
-    if (loginBtn)    loginBtn.style.display    = 'none';
+    if (loginBtn) loginBtn.style.display = 'none';
     if (registerBtn) registerBtn.style.display = 'none';
     if (dashboardBtn) {
       dashboardBtn.style.display = 'inline-flex';
@@ -1847,7 +1929,7 @@ function initHomeNavbar() {
 
   // Hamburger menu
   const hamburger = document.getElementById('hamburger');
-  const navLinks  = document.getElementById('navLinks');
+  const navLinks = document.getElementById('navLinks');
   if (hamburger && navLinks) {
     hamburger.addEventListener('click', () => navLinks.classList.toggle('open'));
   }
@@ -1866,7 +1948,83 @@ function initHomeNavbar() {
     el.style.opacity = '0';
     observer.observe(el);
   });
+
+  // Load home products
+  initHomeProducts(observer);
 }
+
+async function initHomeProducts(observer) {
+  const container = document.getElementById('homeProductsGrid');
+  if (!container) return; // Only run if on index.html
+
+  try {
+    const res = await fetch(`${API_BASE}/productos`);
+    const data = await res.json();
+    if (!data.success) return;
+
+    const productos = data.productos.filter(p => p.activo);
+    const session = getSession();
+
+    // Determine the button destination
+    let btnText = 'Agregar al carrito';
+    let iconClass = 'fa-cart-plus';
+    let onClickAction = '';
+    let hrefAttr = '';
+
+    if (session) {
+      hrefAttr = `href="${getRoleRoute(session.user.rol_id)}"`;
+      btnText = 'Ir al carrito';
+      iconClass = 'fa-cart-shopping';
+      onClickAction = '';
+    } else {
+      hrefAttr = 'href="javascript:void(0)"';
+      onClickAction = `onclick="Swal.fire({
+        title: '¡Casi listo!',
+        text: 'Para agregar productos a tu carrito debes iniciar sesión o crear una cuenta. ¡Toma solo unos segundos!',
+        icon: 'info',
+        showCancelButton: true,
+        confirmButtonText: 'Registrarme',
+        cancelButtonText: 'Cancelar'
+      }).then(res => { if(res.isConfirmed) window.location.href='/register.html'; })"`;
+    }
+
+    container.innerHTML = productos.map(p => {
+      const tagConfig = { 'pan-dulce': { label: '🔥 Popular', icon: 'fa-fire' }, 'pan-salado': { label: '❤️ Favorito', icon: 'fa-heart' }, artesanal: { label: '🌿 Artesanal', icon: 'fa-leaf' }, reposteria: { label: '⭐ Especial', icon: 'fa-star' } };
+      const tag = tagConfig[p.categoria] || { label: '🥖 Nuevo', icon: 'fa-bread-slice' };
+
+      return `
+      <article class="product-card" role="listitem">
+        <div class="product-image" style="position:relative">
+          ${p.imagen ? '<img src="' + p.imagen + '" alt="' + p.nombre + '" loading="lazy" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'" /><div style="display:none;background:#f5f5f5;height:100%;align-items:center;justify-content:center;font-size:3rem;min-height:200px">🥖</div>' : '<div style="background:#f5f5f5;height:100%;display:flex;align-items:center;justify-content:center;font-size:3rem;min-height:200px">🥖</div>'}
+          <span class="product-tag"><i class="fa-solid ${tag.icon}"></i> ${tag.label}</span>
+        </div>
+        <div class="product-body">
+          <span class="product-category"><i class="fa-solid fa-bread-slice"></i> ${p.categoria ? p.categoria.replace('-', ' ') : 'General'}</span>
+          <h3 class="product-name">${p.nombre}</h3>
+          <p class="product-desc">${p.descripcion || ''}</p>
+          <div class="product-footer">
+            <span class="product-price">Bs. ${parseFloat(p.precio).toFixed(2)}</span>
+            <a ${hrefAttr} class="btn btn-primary btn-sm" ${onClickAction}>
+              <i class="fa-solid ${iconClass}"></i> ${btnText}
+            </a>
+          </div>
+        </div>
+      </article>`;
+    }).join('');
+
+    // Re-observe the new cards for scroll reveal
+    if (observer) {
+      document.querySelectorAll('#homeProductsGrid .product-card').forEach(el => {
+        el.style.opacity = '0';
+        observer.observe(el);
+      });
+    }
+  } catch (err) {
+    console.error('Error fetching home products:', err);
+    container.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:2rem;color:var(--color-error)">No se pudieron cargar los productos.</div>';
+  }
+}
+
 
 // ── Export globals ───────────────────────────────
 window.lpDashboard = {
@@ -1883,34 +2041,34 @@ window.lpDashboard = {
 };
 
 // Exponer directamente para onclick en HTML
-window.changeUserRole          = changeUserRole;
-window.deleteUser              = deleteUser;
-window.showToast               = showToast;
-window._loadAdminStats         = loadAdminStats;
-window._loadUsersTable         = loadUsersTable;
-window._loadDashboardStats     = loadDashboardStats;
-window._loadDashboardCharts    = loadDashboardCharts;
-window._loadPedidosTable       = loadPedidosAdmin;
-window.editProducto            = editProducto;
-window.deleteProducto          = deleteProducto;
-window.showCrearProductoModal  = showCrearProductoModal;
-window.cambiarEstadoPedido     = cambiarEstadoPedido;
+window.changeUserRole = changeUserRole;
+window.deleteUser = deleteUser;
+window.showToast = showToast;
+window._loadAdminStats = loadAdminStats;
+window._loadUsersTable = loadUsersTable;
+window._loadDashboardStats = loadDashboardStats;
+window._loadDashboardCharts = loadDashboardCharts;
+window._loadPedidosTable = loadPedidosAdmin;
+window.editProducto = editProducto;
+window.deleteProducto = deleteProducto;
+window.showCrearProductoModal = showCrearProductoModal;
+window.cambiarEstadoPedido = cambiarEstadoPedido;
 window.cambiarEstadoPedidoEmpleado = cambiarEstadoPedidoEmpleado;
-window.agregarAlCarrito        = agregarAlCarrito;
-window.quitarDelCarrito        = quitarDelCarrito;
-window.realizarPedido          = realizarPedido;
-window.cancelarPedidoCliente   = cancelarPedidoCliente;
-window._loadPedidosEmpleado    = loadPedidosEmpleado;
+window.agregarAlCarrito = agregarAlCarrito;
+window.quitarDelCarrito = quitarDelCarrito;
+window.realizarPedido = realizarPedido;
+window.cancelarPedidoCliente = cancelarPedidoCliente;
+window._loadPedidosEmpleado = loadPedidosEmpleado;
 window.actualizarStockEmpleado = actualizarStockEmpleado;
-window._loadMisPedidos         = loadMisPedidos;
-window.generarReporte          = generarReporte;
-window.exportarReporte         = exportarReporte;
-window.loadBackupsTable           = loadBackupsTable;
-window.crearBackupServer          = crearBackupServer;
-window.descargarBackupDirecto     = descargarBackupDirecto;
-window.descargarBackupArchivo     = descargarBackupArchivo;
-window.restaurarBackupServer      = restaurarBackupServer;
-window.eliminarBackupServer       = eliminarBackupServer;
+window._loadMisPedidos = loadMisPedidos;
+window.generarReporte = generarReporte;
+window.exportarReporte = exportarReporte;
+window.loadBackupsTable = loadBackupsTable;
+window.crearBackupServer = crearBackupServer;
+window.descargarBackupDirecto = descargarBackupDirecto;
+window.descargarBackupArchivo = descargarBackupArchivo;
+window.restaurarBackupServer = restaurarBackupServer;
+window.eliminarBackupServer = eliminarBackupServer;
 window.restaurarBackupDesdeArchivo = restaurarBackupDesdeArchivo;
 
 // ══════════════════════════════════════════════
@@ -2084,19 +2242,19 @@ async function descargarBackupDirecto() {
 
 function descargarBackupArchivo(filename) {
   const session = getSession();
-  fetch(`/api/backup/download/${filename}`, {
+  fetch(`${API_BASE}/backup/download/${filename}`, {
     headers: { 'Authorization': `Bearer ${session?.token}` }
   })
-  .then(res => res.blob())
-  .then(blob => {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
-  })
-  .catch(() => showToast('Error al descargar archivo', 'error'));
+    .then(res => res.blob())
+    .then(blob => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    })
+    .catch(() => showToast('Error al descargar archivo', 'error'));
 }
 
 async function restaurarBackupServer(filename) {

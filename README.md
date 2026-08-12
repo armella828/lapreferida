@@ -2,9 +2,28 @@
 
 Sistema de gestión completo para una panadería y repostería: catálogo de productos, pedidos en línea con notificaciones en tiempo real, ventas, facturación (PDF), reportes (Excel) y panel de administración con control de inventario y usuarios.
 
+## Arquitectura de Producción
+
+```
+GitHub
+   │
+   ├── frontend/ ─→ Vercel  (HTML + Vite, CDN global)
+   │                  ↓ VITE_API_URL
+   └── backend/  ─→ Render  (Node.js + Express)
+                      │
+                      ├── Neon PostgreSQL  (DATABASE_URL)
+                      └── Cloudinary      (imágenes de productos)
+```
+
 ## Estado del despliegue
 
-✅ **Listo para producción.** Preparado para desplegarse en **Render** (app Node.js) + **Neon** (PostgreSQL). El backend sirve también el frontend en un solo dominio (sin CORS ni proxy en producción).
+✅ **Listo para producción.** Preparado para desplegarse en:
+- **Render** — Backend Node.js + Express
+- **Vercel** — Frontend Vite (multi-página)
+- **Neon** — PostgreSQL en la nube
+- **Cloudinary** — Almacenamiento permanente de imágenes
+
+Ver [DEPLOY.md](./DEPLOY.md) para guía paso a paso.
 
 ## Tecnologías
 
@@ -20,6 +39,7 @@ Sistema de gestión completo para una panadería y repostería: catálogo de pro
 | bcryptjs | Hash de contraseñas |
 | pdfkit | Facturas en PDF |
 | exceljs | Reportes en Excel |
+| cloudinary + multer | Upload de imágenes de productos a Cloudinary |
 | helmet / express-rate-limit / cors | Seguridad básica |
 | dotenv | Variables de entorno |
 
@@ -33,21 +53,7 @@ Sistema de gestión completo para una panadería y repostería: catálogo de pro
 | SweetAlert2 | Alertas y diálogos |
 | Font Awesome | Iconos |
 
-## Arquitectura
 
-```
-Browser ──► ┌─────────────────────────────────────────────┐
-            │  Express (puerto $PORT)                     │
-            │  ├── /api/*          → rutas de la API      │
-            │  ├── /socket.io/*    → notificaciones en    │
-            │  │                     tiempo real          │
-            │  └── / (estáticos)   → frontend/dist (build)│
-            └───────────────┬─────────────────────────────┘
-                            │
-                     PostgreSQL (Neon)
-```
-
-- **Un solo dominio**: el backend sirve el build del frontend (`frontend/dist`) y todas las rutas `/api/*` y Socket.IO. No hay CORS en producción.
 - En desarrollo, Vite sirve el frontend con proxy hacia `localhost:3000` para `/api` y `/socket.io`.
 
 ## Requisitos
@@ -82,11 +88,16 @@ Esto crea `postgres` en el puerto `5432` con usuario `postgres`, contraseña `pa
 ### 3. Variables de entorno
 
 ```bash
+# Backend
 cd backend
 cp .env.example .env
-```
+# Edita .env con tus datos (funciona con Docker Compose por defecto)
 
-Edita `.env` según tu entorno (los valores por defecto funcionan con el Docker Compose local).
+# Frontend
+cd ../frontend
+cp .env.example .env
+# VITE_API_URL=http://localhost:3000 (ya configurado por defecto)
+```
 
 ### 4. Crear el esquema
 

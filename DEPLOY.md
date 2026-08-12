@@ -1,120 +1,143 @@
-# Guía de Despliegue — La Preferida en Render + Neon
+# Guía de Despliegue — La Preferida
 
-Guía paso a paso para desplegar **La Preferida** de forma gratuita usando **Render** (aplicación Node.js + Express) y **Neon** (PostgreSQL). El backend sirve también el frontend, por lo que todo funciona en **un solo dominio** sin problemas de CORS.
+```
+GitHub
+   │
+   ├── frontend/ ─→ Vercel  (HTML + Vite)
+   │
+   └── backend/  ─→ Render  (Node.js + Express)
+                      │
+                      ├── Neon PostgreSQL  (DATABASE_URL)
+                      └── Cloudinary      (imágenes de productos)
+```
 
 ---
 
-## 1. Crear cuenta en Neon
+## 1. Crear base de datos en Neon
 
-1. Entra a https://neon.tech y crea una cuenta (puedes usar tu cuenta de GitHub/Google).
-2. En el dashboard, haz clic en **Create a project**.
-3. Nombra el proyecto (ej. `la-preferida`), elige una región cercana y selecciona el plan **Free**.
-4. Cuando el proyecto esté listo, Neon te muestra las credenciales de conexión.
-
-## 2. Crear la base de datos PostgreSQL
-
-1. En el dashboard de Neon, abre tu proyecto.
-2. Copia la cadena de conexión. Para esta app usa la URL de **pooled** o **direct** de tipo:
+1. Entra a https://neon.tech y crea una cuenta (GitHub/Google).
+2. **Create a project** → nombre: `la-preferida`, región cercana, plan Free.
+3. Copia la cadena de conexión (pooled connection string):
    ```
    postgresql://usuario:contrasena@ep-xxxxx.us-east-2.aws.neon.tech/lapreferida?sslmode=require
    ```
-   Si no viene con `?sslmode=require`, la añades manualmente (o deja que `PGSSL=true` se encargue).
-3. Guarda esa URL en un lugar seguro: la usarás en Render y **nunca la subas a Git**.
+4. Guarda esa URL como `DATABASE_URL` — **nunca la subas a Git**.
 
-> Las tablas se crean automáticamente al desplegar (las migraciones se ejecutan en el arranque). No necesitas crear tablas a mano.
+> Las tablas se crean automáticamente en el primer deploy (las migraciones de Sequelize se ejecutan en el arranque).
 
-## 3. Crear cuenta en Render
+---
 
-1. Entra a https://render.com y crea una cuenta gratuita (puedes usar GitHub).
-2. Conecta tu cuenta de GitHub para que Render pueda leer tu repositorio.
+## 2. Crear cuenta en Cloudinary
 
-## 4. Subir el proyecto a GitHub
+1. Entra a https://cloudinary.com y crea una cuenta gratuita.
+2. En el **Dashboard** de Cloudinary copia:
+   - `Cloud Name`
+   - `API Key`
+   - `API Secret`
+3. Guarda estos tres valores — los usarás en Render.
 
-Desde tu máquina (después de revisar los cambios):
+---
+
+## 3. Subir a GitHub
 
 ```bash
 git add .
-git commit -m "Preparar proyecto para producción (Render + Neon)"
+git commit -m "Preparar proyecto para producción (Render + Vercel + Neon + Cloudinary)"
 git branch -M main
+# Si es un repositorio nuevo:
 git remote add origin https://github.com/TU_USUARIO/la-preferida.git
 git push -u origin main
 ```
 
-## 5. Conectar el repositorio en Render
+---
 
-1. En Render, haz clic en **New → Web Service** (o **Blueprint** si quieres usar `render.yaml`).
-2. Selecciona el repositorio `la-preferida`.
-3. Render detectará `render.yaml` (Blueprint) automáticamente si eliges esa opción.
+## 4. Desplegar Backend en Render
 
-### Si NO usas `render.yaml` (configuración manual del Web Service):
+1. Entra a https://render.com y crea una cuenta.
+2. **New → Web Service** → selecciona tu repositorio.
+3. Render detectará `render.yaml` automáticamente (Blueprint). Si no, configura manualmente:
 
-- **Name**: `la-preferida`
-- **Runtime**: `Node`
-- **Region**: la más cercana a tus clientes
-- **Branch**: `main`
+| Campo | Valor |
+|---|---|
+| **Runtime** | Node |
+| **Branch** | main |
+| **Build Command** | `cd backend && npm install && npm run build` |
+| **Start Command** | `cd backend && npx sequelize-cli db:migrate && npm start` |
 
-### Build Command
-```
-cd backend && npm install && npm run build
-```
+4. En **Environment**, agrega estas variables (sin valores en el repositorio):
 
-> `npm run build` instala las dependencias del frontend y genera el build de producción con Vite en `frontend/dist`.
-
-### Start Command
-```
-cd backend && npx sequelize-cli db:migrate && npm start
-```
-
-> Las migraciones se ejecutan antes de arrancar el servidor.
-
-### Plan
-- Selecciona el plan **Free** (el servicio entra en reposo tras 15 min de inactividad; la primera petición tarda unos segundos en "despertar").
-
-## 6. Configurar variables de entorno en Render
-
-En la sección **Environment** de tu servicio, agrega:
-
-| Variable | Valor |
+| Variable | Descripción |
 |---|---|
 | `NODE_ENV` | `production` |
 | `PGSSL` | `true` |
-| `DATABASE_URL` | La URL de conexión de Neon (paso 2) — **secreto** |
-| `JWT_SECRET` | Genera uno fuerte: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` — **secreto** |
-| `SEED_ADMIN_EMAIL` | Correo del primer administrador (ej. `admin@tudominio.com`) — **secreto** |
-| `SEED_ADMIN_PASSWORD` | Contraseña fuerte para ese administrador — **secreto** |
-| `CORS_ORIGIN` | Déjala vacía (mismo origen). Solo llénala si sirves el frontend desde otro dominio. |
+| `DATABASE_URL` | URL de Neon (paso 1) |
+| `JWT_SECRET` | Genera uno fuerte: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
+| `CORS_ORIGIN` | URL de Vercel (la obtendrás en el paso 5, puedes dejarla vacía inicialmente y actualizar después) |
+| `SEED_ADMIN_EMAIL` | Correo del primer administrador |
+| `SEED_ADMIN_PASSWORD` | Contraseña fuerte para ese administrador |
+| `CLOUDINARY_CLOUD_NAME` | Cloud Name de Cloudinary |
+| `CLOUDINARY_API_KEY` | API Key de Cloudinary |
+| `CLOUDINARY_API_SECRET` | API Secret de Cloudinary |
 
-> `PORT` lo asigna Render automáticamente (se inyecta como variable de entorno y el backend lo usa vía `process.env.PORT`). No la configures.
+> `PORT` lo asigna Render automáticamente — NO la configures.
 
-## 7. Realizar el deploy
-
-1. Haz clic en **Create Web Service**.
-2. Render hará el build y ejecutará las migraciones automáticamente.
-3. Espera a que el estado pase de *Deploying* a *Live* (puede tardar 2–5 minutos).
-4. Cuando esté en vivo, verás una URL tipo `https://la-preferida.onrender.com`.
-
-## 8. Comprobaciones finales
-
-Reemplaza `TU_URL` por la URL de tu servicio y verifica:
-
-1. **API**: `https://TU_URL/api/health` → debe responder `{"success": true, ...}`
-2. **Login**: entra a `https://TU_URL/login.html` e inicia sesión con el correo/contraseña de `SEED_ADMIN_*`
-3. **Productos**: revisa que el catálogo cargue en la página de inicio y en el panel
-4. **Pedidos**: crea un pedido como cliente y verifica que aparezca al empleado/administrador
-5. **Ventas**: registra/consulta ventas en el panel de administración
-6. **Reportes**: genera un reporte desde el dashboard
-7. **Socket.IO**: haz dos pestañas; un nuevo pedido debe notificarse en tiempo real
-8. **PDF**: genera una factura en PDF (se descarga desde el panel)
-9. **Excel**: exporta un reporte en Excel
-10. **Imágenes**: verifica que las imágenes de los productos carguen (están servidas por el mismo dominio)
-
-> Si algún usuario administrador no se creó (por ejemplo, si agregaste `SEED_ADMIN_*` después del primer deploy), cambia una de esas variables en Render (agrega un espacio) y haz **Deploy** nuevamente, o crea el usuario desde el panel de administración si ya existe otro admin.
+5. **Create Web Service** → espera que el estado sea *Live*.
+6. Copia la URL del servicio: `https://la-preferida.onrender.com` (ejemplo).
 
 ---
 
-## Limitaciones y notas
+## 5. Desplegar Frontend en Vercel
 
-- **Disco efímero en Render**: los respaldos locales (`/api/backup`) se guardan en `backend/backups`, que en Render **se borra al reiniciar** el servicio. Úsalos como respaldo temporal. Para persistencia, Neon tiene sus propios backups automáticos. El código ya acepta la variable `BACKUP_DIR` para apuntar a un storage externo (S3, etc.) en el futuro.
-- **Imágenes**: las imágenes de los productos son estáticas y viajan en el repositorio. No uses Render como almacenamiento permanente para imágenes subidas por usuarios.
-- **Plan Free de Render**: el servicio se duerme con inactividad y se reinicia ocasionalmente (el primer acceso puede tardar ~50s).
-- **Neon Free**: la base se pausa tras inactividad; se reactiva automáticamente con la primera conexión.
+1. Entra a https://vercel.com y crea una cuenta.
+2. **New Project** → importa tu repositorio de GitHub.
+3. Vercel detectará Vite. Configura:
+
+| Campo | Valor |
+|---|---|
+| **Root Directory** | `frontend` |
+| **Framework** | Vite |
+| **Build Command** | `npm run build` |
+| **Output Directory** | `dist` |
+
+4. En **Environment Variables** agrega:
+
+| Variable | Valor |
+|---|---|
+| `VITE_API_URL` | URL del servicio de Render (ej. `https://la-preferida.onrender.com`) |
+
+5. **Deploy** → copia la URL del frontend (ej. `https://la-preferida.vercel.app`).
+
+---
+
+## 6. Actualizar CORS_ORIGIN en Render
+
+Una vez que tengas la URL de Vercel:
+1. Ve a tu servicio en Render → **Environment**.
+2. Actualiza `CORS_ORIGIN` con la URL exacta de Vercel:
+   ```
+   CORS_ORIGIN=https://la-preferida.vercel.app
+   ```
+3. Render redesplegará automáticamente.
+
+---
+
+## 7. Verificaciones finales
+
+Reemplaza `TU_URL_BACKEND` y `TU_URL_FRONTEND`:
+
+1. **API Health**: `https://TU_URL_BACKEND/api/health` → `{"success": true, ...}`
+2. **Login**: `https://TU_URL_FRONTEND/login.html` → login con SEED_ADMIN_EMAIL/PASSWORD
+3. **Catálogo**: productos visibles y con imágenes
+4. **Pedidos**: crear pedido como cliente, ver en panel de empleado/admin
+5. **Socket.IO**: abrir dos pestañas, comprobar notificaciones en tiempo real
+6. **Cloudinary**: crear/editar producto y subir imagen desde el formulario
+
+---
+
+## Notas importantes
+
+- **Plan Free de Render**: el servicio se duerme tras 15 min de inactividad. La primera petición puede tardar ~50 segundos en "despertar".
+- **Plan Free de Neon**: la base de datos se pausa por inactividad y se reactiva automáticamente.
+- **Backups**: el disco de Render es efímero. Los respaldos locales (`/api/backup`) se pierden al reiniciar. Neon tiene backups automáticos.
+- **Imágenes estáticas**: las imágenes en `frontend/public/img/` (croissant.png, etc.) siguen funcionando desde Vercel CDN.
+- **Imágenes dinámicas**: las nuevas imágenes de productos se almacenan en Cloudinary y permanecen aunque Render se reinicie.

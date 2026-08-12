@@ -41,15 +41,25 @@ app.use(helmet({
 }));
 
 // ── CORS ────────────────────────────────────────────────────────
-// En producción el frontend y la API comparten dominio (mismo origen),
-// por lo que CORS no es necesario. Se puede restringir a orígenes
-// específicos mediante CORS_ORIGIN (separados por coma).
+// Frontend (Vercel) y Backend (Render) están en dominios distintos.
+// Se configura mediante CORS_ORIGIN (separados por coma).
+// En desarrollo: CORS_ORIGIN=http://localhost:5173
+// En producción: CORS_ORIGIN=https://tu-frontend.vercel.app
 const allowedOrigins = process.env.CORS_ORIGIN
-  ? process.env.CORS_ORIGIN.split(',').map(o => o.trim())
+  ? process.env.CORS_ORIGIN.split(',').map(o => o.trim()).filter(Boolean)
   : [];
 
 const corsOptions = {
-  origin: allowedOrigins.length ? allowedOrigins : isProduction ? false : true,
+  origin: allowedOrigins.length
+    ? (origin, callback) => {
+        // Permitir peticiones sin origin (curl, Postman, etc.)
+        if (!origin) return callback(null, true);
+        if (allowedOrigins.includes(origin)) return callback(null, true);
+        callback(new Error(`CORS: origen no permitido: ${origin}`));
+      }
+    : isProduction
+      ? false   // producción sin CORS_ORIGIN: solo mismo origen
+      : true,   // dev sin CORS_ORIGIN: todo permitido (fallback seguro)
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   credentials: false
 };
