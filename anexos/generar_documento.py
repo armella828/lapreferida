@@ -68,11 +68,11 @@ set_text(paras[20], 'Estudiante: Isaias Edmundo Armella')
 set_text(paras[22], 'Fecha de entrega: 22 / 11 / 2026')
 add_toc(paras[27])
 
-set_text(paras[29], 'La panadería y repostería La Preferida, ubicada en Santa Cruz (Bolivia), atendía sus pedidos y ventas con anotaciones en papel, mensajería y memoria, lo que provocaba pérdida de información, demoras, errores en la facturación y quiebres de stock. Se desarrolló un sistema web de gestión con tres roles (administrador, empleado y cliente) que cubre catálogo, pedidos en línea, seguimiento en tiempo real, punto de venta, control de inventario, facturación en PDF, reportes en Excel y respaldos. El backend se construyó con Node.js, Express, Sequelize y PostgreSQL; el frontend con HTML, CSS, JavaScript y Vite, usando Socket.IO para notificaciones. Se entrenó un modelo de ciencia de datos para pronosticar la demanda diaria con un error medio absoluto de 1,08 unidades. La validación con pruebas funcionales permitió verificar los procesos principales del sistema.')
+set_text(paras[29], 'La panadería y repostería La Preferida, ubicada en Yacuiba (Bolivia), atendía sus pedidos y ventas con anotaciones en papel, mensajería y memoria, lo que provocaba pérdida de información, demoras, errores en la facturación y quiebres de stock. Se desarrolló un sistema web de gestión con tres roles (administrador, empleado y cliente) que cubre catálogo, pedidos en línea, seguimiento en tiempo real, punto de venta, control de inventario, facturación en PDF, reportes en Excel y respaldos. El backend se construyó con Node.js, Express, Sequelize y PostgreSQL; el frontend con HTML, CSS, JavaScript y Vite, usando Socket.IO para notificaciones. Se entrenó un modelo de ciencia de datos para pronosticar la demanda diaria con un error medio absoluto de 1,08 unidades. La validación con pruebas funcionales permitió verificar los procesos principales del sistema.')
 set_text(paras[30], 'Palabras clave: panadería; pedidos en línea; PostgreSQL; gestión de inventario')
 
 set_text(paras[33], 'Este capítulo presenta la institución, el problema detectado, la justificación, los objetivos y la solución propuesta, con el fin de demostrar que la necesidad es real y que el sistema desarrollado la atiende.')
-set_text(paras[36], 'La Preferida es una panadería y repostería artesanal de Santa Cruz que produce panes, masas, tortas y repostería fina. Su organización contempla un administrador, dos empleados y clientes finales; la persona de contacto es el administrador Isaias Edmundo Armella.')
+set_text(paras[36], 'La Preferida es una panadería y repostería artesanal de Yacuiba que produce panes, masas, tortas y repostería fina. Su organización contempla un administrador, dos empleados y clientes finales; la persona de contacto es el administrador Isaias Edmundo Armella.')
 set_text(paras[40], 'Se revisaron soluciones comerciales y de código abierto: una tienda virtual basada en WhatsApp, un sistema de escritorio para panaderías y una plataforma de comercio electrónico. A diferencia de ellas, la propuesta reúne roles, inventario y facturación en una sola aplicación web adaptada a la producción diaria.')
 set_text(paras[44], 'El proceso se realizaba de forma dispersa: los pedidos se anotaban en cuaderno o se recibían por mensajería, el stock se verificaba de memoria y la facturación se elaboraba manualmente. El cierre diario podía tomar cerca de dos horas y no existía un historial confiable para analizar la demanda.')
 set_text(paras[46], 'La observación permitió identificar cuatro problemas: ausencia de registro centralizado, control de inventario impreciso, falta de permisos por rol y facturación manual. Cada uno provocaba reprocesos, pérdida de ventas, riesgo de accesos indebidos y demoras en la atención.')
@@ -83,7 +83,7 @@ set_text(paras[55], 'Se emplean tecnologías disponibles y de uso extendido: Nod
 set_text(paras[57], 'La automatización evita reprocesos y reduce el tiempo de cierre en aproximadamente dos horas diarias. Además, el control de inventario disminuye el desperdicio de producto y las ventas perdidas por faltantes.')
 set_text(paras[59], 'Los trabajadores disponen de herramientas claras por rol y los clientes pueden realizar y seguir sus pedidos en línea, lo que mejora el servicio y la experiencia de compra.')
 set_text(paras[62], 'El objetivo general se formuló considerando los seis componentes solicitados: acción, producto, medio, beneficiario, función y finalidad.')
-set_text(paras[64], 'Desarrollar un sistema web de gestión para la panadería La Preferida, con Node.js y PostgreSQL, para la panadería La Preferida de Santa Cruz, que permita registrar pedidos, controlar stock y facturar, con el fin de reducir pérdidas, quiebres de inventario y tiempos de atención.')
+set_text(paras[64], 'Desarrollar un sistema web de gestión para la panadería La Preferida, con Node.js y PostgreSQL, para la panadería La Preferida de Yacuiba, que permita registrar pedidos, controlar stock y facturar, con el fin de reducir pérdidas, quiebres de inventario y tiempos de atención.')
 set_text(paras[65], 'Objetivo general: Desarrollar un sistema web de gestión para la panadería La Preferida, con Node.js y PostgreSQL, que permita registrar pedidos, controlar el inventario y emitir facturas, con el fin de reducir pérdidas, quiebres de stock y tiempos de atención.')
 set_text(paras[67], 'Los objetivos específicos se derivan del objetivo general y se verifican con evidencias concretas al finalizar el proyecto.')
 set_text(paras[70], 'Se propone una aplicación web de tres perfiles: administrador, empleado y cliente. Los módulos principales son autenticación con roles, catálogo y carrito, seguimiento de pedidos, punto de venta, inventario, facturación y reportes. El sistema aplica automáticamente un descuento del 10% en la primera compra del cliente.')
@@ -93,7 +93,7 @@ set_text(paras[78], 'Se aplicó Scrum en cinco sprints incrementales. Cada sprin
 
 tables[1].rows[1].cells[1].text = 'Panadería y Repostería La Preferida'
 tables[1].rows[2].cells[1].text = 'Producción y venta de pan, repostería y productos artesanales'
-tables[1].rows[3].cells[1].text = 'Mercado Central, 2da Planta — Santa Cruz, Bolivia'
+tables[1].rows[3].cells[1].text = 'Mercado Central, 2da Planta — Yacuiba, Bolivia'
 tables[1].rows[4].cells[1].text = '3 (1 administrador y 2 empleados)'
 tables[1].rows[5].cells[1].text = 'Alrededor de 30 pedidos semanales en el período analizado'
 tables[1].rows[6].cells[1].text = 'Isaias Edmundo Armella — Administrador'
@@ -123,7 +123,7 @@ components = [
     ('1. Acción', '¿Qué se va a hacer?', 'Desarrollar'),
     ('2. Producto', '¿Qué tipo de sistema?', 'un sistema web de gestión para la panadería'),
     ('3. Medio', '¿Con qué tecnologías?', 'con Node.js y PostgreSQL'),
-    ('4. Beneficiario y lugar', '¿Para quién y dónde?', 'para La Preferida de Santa Cruz'),
+    ('4. Beneficiario y lugar', '¿Para quién y dónde?', 'para La Preferida de Yacuiba'),
     ('5. Función', '¿Qué permitirá hacer?', 'registrar pedidos, controlar stock y facturar'),
     ('6. Finalidad', '¿Para qué?', 'reducir pérdidas, quiebres y tiempos de atención')
 ]

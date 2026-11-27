@@ -2026,7 +2026,7 @@ async function verDetallePedido(pedidoId) {
       }
       detailDireccion.textContent = ubicacionTexto !== 'Dirección no especificada'
         ? ubicacionTexto
-        : 'Florida 837, Santa Cruz de la Sierra';
+        : 'Mercado Central, 2da Planta — Yacuiba';
     } else {
       detailDireccion.textContent = 'Mercado Central, Segunda Planta — LA PREFERIDA CENTRO';
     }

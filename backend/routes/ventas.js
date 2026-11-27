@@ -132,6 +132,7 @@ router.get('/:id/factura', verifyToken, async (req, res) => {
     // Header
     doc.fontSize(20).text('La Preferida', { align: 'center' });
     doc.fontSize(12).text('Panadería y Pastelería Artesanal', { align: 'center' });
+    doc.fontSize(9).text('Mercado Central, 2da Planta — Yacuiba, Bolivia', { align: 'center' });
     doc.moveDown();
     
     // Info Venta
