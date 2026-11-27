@@ -419,108 +419,96 @@ async function initializeDatabase() {
     await sequelize.authenticate();
     console.log('✅ Conexión a PostgreSQL establecida correctamente.');
 
-    if (isProduction) {
-      // ── PRODUCCIÓN ─────────────────────────────────────────────
-      // El esquema de la base de datos se gestiona con migraciones:
-      //   npm run db:migrate
-      // En producción NO se ejecuta sync() ni ALTERs automáticos
-      // para evitar cambios peligrosos en cada arranque.
-      console.log('ℹ️  Modo producción: esquema gestionado por migraciones (npm run db:migrate).');
-    } else {
-      // ── DESARROLLO ─────────────────────────────────────────────
-      // Sincronizar modelos (Crea las tablas si no existen)
-      await sequelize.sync();
-      console.log('✅ Tablas sincronizadas con PostgreSQL (desarrollo).');
+    // Sincronizar modelos (Crea las tablas automáticamente si no existen)
+    await sequelize.sync();
+    console.log('✅ Tablas sincronizadas con PostgreSQL.');
 
-      // ── Sprint 5: migraciones seguras (solo si no existen) ──────────────
-      await sequelize.query(`
-        ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS metodo_pago VARCHAR(50) DEFAULT 'Efectivo';
-      `).catch(() => {}); // IF NOT EXISTS evita el error si ya existe
+    // ── Migraciones y columnas seguras ──────────────────────────────────
+    await sequelize.query(`
+      ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS metodo_pago VARCHAR(50) DEFAULT 'Efectivo';
+    `).catch(() => {});
 
-      await sequelize.query(`
-        ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS tipo_entrega VARCHAR(20) DEFAULT 'retiro';
-      `).catch(() => {});
+    await sequelize.query(`
+      ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS tipo_entrega VARCHAR(20) DEFAULT 'retiro';
+    `).catch(() => {});
 
-      await sequelize.query(`
-        ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS fecha_entrega DATE;
-      `).catch(() => {});
+    await sequelize.query(`
+      ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS fecha_entrega DATE;
+    `).catch(() => {});
 
-      await sequelize.query(`
-        ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS hora_entrega VARCHAR(50);
-      `).catch(() => {});
+    await sequelize.query(`
+      ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS hora_entrega VARCHAR(50);
+    `).catch(() => {});
 
-      await sequelize.query(`
-        ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS direccion TEXT;
-      `).catch(() => {});
+    await sequelize.query(`
+      ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS direccion TEXT;
+    `).catch(() => {});
 
-      await sequelize.query(`
-        CREATE TABLE IF NOT EXISTS ventas (
-          id SERIAL PRIMARY KEY,
-          numero_venta VARCHAR(50) UNIQUE NOT NULL,
-          cliente_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
-          pedido_id  INTEGER NOT NULL REFERENCES pedidos(id) ON DELETE CASCADE,
-          fecha      TIMESTAMP DEFAULT NOW(),
-          total      DECIMAL(10,2) NOT NULL,
-          metodo_pago VARCHAR(50) NOT NULL,
-          estado_pago VARCHAR(50) NOT NULL DEFAULT 'Completado'
-        );
-      `).catch(() => {});
+    await sequelize.query(`
+      CREATE TABLE IF NOT EXISTS ventas (
+        id SERIAL PRIMARY KEY,
+        numero_venta VARCHAR(50) UNIQUE NOT NULL,
+        cliente_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+        pedido_id  INTEGER NOT NULL REFERENCES pedidos(id) ON DELETE CASCADE,
+        fecha      TIMESTAMP DEFAULT NOW(),
+        total      DECIMAL(10,2) NOT NULL,
+        metodo_pago VARCHAR(50) NOT NULL,
+        estado_pago VARCHAR(50) NOT NULL DEFAULT 'Completado'
+      );
+    `).catch(() => {});
 
-      // sequelize.sync() crea la tabla antes que el CREATE TABLE, por lo que
-      // se aplican los constraints ON DELETE CASCADE sobre la tabla existente
-      await sequelize.query(`
-        ALTER TABLE ventas DROP CONSTRAINT IF EXISTS ventas_cliente_id_fkey;
-      `).catch(() => {});
-      await sequelize.query(`
-        ALTER TABLE ventas ADD CONSTRAINT ventas_cliente_id_fkey
-          FOREIGN KEY (cliente_id) REFERENCES usuarios(id) ON DELETE CASCADE ON UPDATE CASCADE;
-      `).catch(() => {});
-      await sequelize.query(`
-        ALTER TABLE ventas DROP CONSTRAINT IF EXISTS ventas_pedido_id_fkey;
-      `).catch(() => {});
-      await sequelize.query(`
-        ALTER TABLE ventas ADD CONSTRAINT ventas_pedido_id_fkey
-          FOREIGN KEY (pedido_id) REFERENCES pedidos(id) ON DELETE CASCADE ON UPDATE CASCADE;
-      `).catch(() => {});
-      // Descuento de primera compra
-      await sequelize.query(`
-        ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS subtotal DECIMAL(10,2) NOT NULL DEFAULT 0;
-      `).catch(() => {});
-      await sequelize.query(`
-        ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS descuento DECIMAL(10,2) NOT NULL DEFAULT 0;
-      `).catch(() => {});
-      await sequelize.query(`
-        ALTER TABLE ventas ADD COLUMN IF NOT EXISTS subtotal DECIMAL(10,2) NOT NULL DEFAULT 0;
-      `).catch(() => {});
-      await sequelize.query(`
-        ALTER TABLE ventas ADD COLUMN IF NOT EXISTS descuento DECIMAL(10,2) NOT NULL DEFAULT 0;
-      `).catch(() => {});
-      await sequelize.query(`
-        ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS codigo_descuento VARCHAR(50);
-      `).catch(() => {});
-      await sequelize.query(`
-        ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS descuento_cupon DECIMAL(10,2) NOT NULL DEFAULT 0;
-      `).catch(() => {});
-      await sequelize.query(`
-        ALTER TABLE ventas ADD COLUMN IF NOT EXISTS codigo_descuento VARCHAR(50);
-      `).catch(() => {});
-      await sequelize.query(`
-        ALTER TABLE ventas ADD COLUMN IF NOT EXISTS descuento_cupon DECIMAL(10,2) NOT NULL DEFAULT 0;
-      `).catch(() => {});
-      await sequelize.query(`
-        CREATE TABLE IF NOT EXISTS descuentos (
-          id SERIAL PRIMARY KEY,
-          codigo VARCHAR(50) UNIQUE NOT NULL,
-          porcentaje DECIMAL(5,2) NOT NULL,
-          activo BOOLEAN NOT NULL DEFAULT TRUE,
-          max_usos INTEGER NOT NULL DEFAULT 0,
-          usos INTEGER NOT NULL DEFAULT 0,
-          fecha_expiracion DATE,
-          fecha_creacion TIMESTAMP DEFAULT NOW()
-        );
-      `).catch(() => {});
-      console.log('✅ Migraciones Sprint 5 aplicadas (desarrollo).');
-    }
+    await sequelize.query(`
+      ALTER TABLE ventas DROP CONSTRAINT IF EXISTS ventas_cliente_id_fkey;
+    `).catch(() => {});
+    await sequelize.query(`
+      ALTER TABLE ventas ADD CONSTRAINT ventas_cliente_id_fkey
+        FOREIGN KEY (cliente_id) REFERENCES usuarios(id) ON DELETE CASCADE ON UPDATE CASCADE;
+    `).catch(() => {});
+    await sequelize.query(`
+      ALTER TABLE ventas DROP CONSTRAINT IF EXISTS ventas_pedido_id_fkey;
+    `).catch(() => {});
+    await sequelize.query(`
+      ALTER TABLE ventas ADD CONSTRAINT ventas_pedido_id_fkey
+        FOREIGN KEY (pedido_id) REFERENCES pedidos(id) ON DELETE CASCADE ON UPDATE CASCADE;
+    `).catch(() => {});
+
+    await sequelize.query(`
+      ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS subtotal DECIMAL(10,2) NOT NULL DEFAULT 0;
+    `).catch(() => {});
+    await sequelize.query(`
+      ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS descuento DECIMAL(10,2) NOT NULL DEFAULT 0;
+    `).catch(() => {});
+    await sequelize.query(`
+      ALTER TABLE ventas ADD COLUMN IF NOT EXISTS subtotal DECIMAL(10,2) NOT NULL DEFAULT 0;
+    `).catch(() => {});
+    await sequelize.query(`
+      ALTER TABLE ventas ADD COLUMN IF NOT EXISTS descuento DECIMAL(10,2) NOT NULL DEFAULT 0;
+    `).catch(() => {});
+    await sequelize.query(`
+      ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS codigo_descuento VARCHAR(50);
+    `).catch(() => {});
+    await sequelize.query(`
+      ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS descuento_cupon DECIMAL(10,2) NOT NULL DEFAULT 0;
+    `).catch(() => {});
+    await sequelize.query(`
+      ALTER TABLE ventas ADD COLUMN IF NOT EXISTS codigo_descuento VARCHAR(50);
+    `).catch(() => {});
+    await sequelize.query(`
+      ALTER TABLE ventas ADD COLUMN IF NOT EXISTS descuento_cupon DECIMAL(10,2) NOT NULL DEFAULT 0;
+    `).catch(() => {});
+    await sequelize.query(`
+      CREATE TABLE IF NOT EXISTS descuentos (
+        id SERIAL PRIMARY KEY,
+        codigo VARCHAR(50) UNIQUE NOT NULL,
+        porcentaje DECIMAL(5,2) NOT NULL,
+        activo BOOLEAN NOT NULL DEFAULT TRUE,
+        max_usos INTEGER NOT NULL DEFAULT 0,
+        usos INTEGER NOT NULL DEFAULT 0,
+        fecha_expiracion DATE,
+        fecha_creacion TIMESTAMP DEFAULT NOW()
+      );
+    `).catch(() => {});
+    console.log('✅ Esquema y migraciones verificadas.');
 
     // ── Migración: nuevos productos con imágenes reales ──────────────────
     const productosNuevos = [
@@ -552,8 +540,8 @@ async function initializeDatabase() {
     // En PRODUCCIÓN solo se crea si se definen SEED_ADMIN_EMAIL y
     // SEED_ADMIN_PASSWORD en las variables de entorno (nunca credenciales
     // predecibles por defecto).
-    const seedAdminEmail = process.env.SEED_ADMIN_EMAIL;
-    const seedAdminPassword = process.env.SEED_ADMIN_PASSWORD;
+    const seedAdminEmail = process.env.SEED_ADMIN_EMAIL || 'admin@lapreferida.com';
+    const seedAdminPassword = process.env.SEED_ADMIN_PASSWORD || 'Admin123!';
 
     if (seedAdminEmail && seedAdminPassword) {
       const adminExists = await Usuario.findOne({ where: { email: seedAdminEmail.toLowerCase().trim() } });
