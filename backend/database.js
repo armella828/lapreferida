@@ -196,6 +196,25 @@ const Pedido = sequelize.define('Pedidos', {
     allowNull: false,
     defaultValue: 0.00,
   },
+  subtotal: {
+    type: DataTypes.DECIMAL(10, 2),
+    allowNull: false,
+    defaultValue: 0.00,
+  },
+  descuento: {
+    type: DataTypes.DECIMAL(10, 2),
+    allowNull: false,
+    defaultValue: 0.00,
+  },
+  codigo_descuento: {
+    type: DataTypes.STRING,
+    allowNull: true,
+  },
+  descuento_cupon: {
+    type: DataTypes.DECIMAL(10, 2),
+    allowNull: false,
+    defaultValue: 0.00,
+  },
   metodo_pago: {
     type: DataTypes.STRING,
     allowNull: true,
@@ -300,6 +319,25 @@ const Venta = sequelize.define('Ventas', {
     type: DataTypes.DECIMAL(10, 2),
     allowNull: false,
   },
+  subtotal: {
+    type: DataTypes.DECIMAL(10, 2),
+    allowNull: false,
+    defaultValue: 0.00,
+  },
+  descuento: {
+    type: DataTypes.DECIMAL(10, 2),
+    allowNull: false,
+    defaultValue: 0.00,
+  },
+  codigo_descuento: {
+    type: DataTypes.STRING,
+    allowNull: true,
+  },
+  descuento_cupon: {
+    type: DataTypes.DECIMAL(10, 2),
+    allowNull: false,
+    defaultValue: 0.00,
+  },
   metodo_pago: {
     type: DataTypes.STRING,
     allowNull: false,
@@ -311,6 +349,49 @@ const Venta = sequelize.define('Ventas', {
   }
 }, {
   tableName: 'ventas',
+  timestamps: false,
+});
+
+const Descuento = sequelize.define('Descuentos', {
+  id: {
+    type: DataTypes.INTEGER,
+    primaryKey: true,
+    autoIncrement: true,
+  },
+  codigo: {
+    type: DataTypes.STRING,
+    allowNull: false,
+    unique: true,
+  },
+  porcentaje: {
+    type: DataTypes.DECIMAL(5, 2),
+    allowNull: false,
+  },
+  activo: {
+    type: DataTypes.BOOLEAN,
+    allowNull: false,
+    defaultValue: true,
+  },
+  max_usos: {
+    type: DataTypes.INTEGER,
+    allowNull: false,
+    defaultValue: 0,
+  },
+  usos: {
+    type: DataTypes.INTEGER,
+    allowNull: false,
+    defaultValue: 0,
+  },
+  fecha_expiracion: {
+    type: DataTypes.DATEONLY,
+    allowNull: true,
+  },
+  fecha_creacion: {
+    type: DataTypes.DATE,
+    defaultValue: Sequelize.NOW,
+  }
+}, {
+  tableName: 'descuentos',
   timestamps: false,
 });
 
@@ -400,6 +481,43 @@ async function initializeDatabase() {
       await sequelize.query(`
         ALTER TABLE ventas ADD CONSTRAINT ventas_pedido_id_fkey
           FOREIGN KEY (pedido_id) REFERENCES pedidos(id) ON DELETE CASCADE ON UPDATE CASCADE;
+      `).catch(() => {});
+      // Descuento de primera compra
+      await sequelize.query(`
+        ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS subtotal DECIMAL(10,2) NOT NULL DEFAULT 0;
+      `).catch(() => {});
+      await sequelize.query(`
+        ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS descuento DECIMAL(10,2) NOT NULL DEFAULT 0;
+      `).catch(() => {});
+      await sequelize.query(`
+        ALTER TABLE ventas ADD COLUMN IF NOT EXISTS subtotal DECIMAL(10,2) NOT NULL DEFAULT 0;
+      `).catch(() => {});
+      await sequelize.query(`
+        ALTER TABLE ventas ADD COLUMN IF NOT EXISTS descuento DECIMAL(10,2) NOT NULL DEFAULT 0;
+      `).catch(() => {});
+      await sequelize.query(`
+        ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS codigo_descuento VARCHAR(50);
+      `).catch(() => {});
+      await sequelize.query(`
+        ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS descuento_cupon DECIMAL(10,2) NOT NULL DEFAULT 0;
+      `).catch(() => {});
+      await sequelize.query(`
+        ALTER TABLE ventas ADD COLUMN IF NOT EXISTS codigo_descuento VARCHAR(50);
+      `).catch(() => {});
+      await sequelize.query(`
+        ALTER TABLE ventas ADD COLUMN IF NOT EXISTS descuento_cupon DECIMAL(10,2) NOT NULL DEFAULT 0;
+      `).catch(() => {});
+      await sequelize.query(`
+        CREATE TABLE IF NOT EXISTS descuentos (
+          id SERIAL PRIMARY KEY,
+          codigo VARCHAR(50) UNIQUE NOT NULL,
+          porcentaje DECIMAL(5,2) NOT NULL,
+          activo BOOLEAN NOT NULL DEFAULT TRUE,
+          max_usos INTEGER NOT NULL DEFAULT 0,
+          usos INTEGER NOT NULL DEFAULT 0,
+          fecha_expiracion DATE,
+          fecha_creacion TIMESTAMP DEFAULT NOW()
+        );
       `).catch(() => {});
       console.log('✅ Migraciones Sprint 5 aplicadas (desarrollo).');
     }
@@ -533,4 +651,4 @@ async function initializeDatabase() {
   }
 }
 
-module.exports = { sequelize, Rol, Usuario, Producto, Pedido, DetallePedido, Venta, Op, initializeDatabase };
+module.exports = { sequelize, Rol, Usuario, Producto, Pedido, DetallePedido, Venta, Descuento, Op, initializeDatabase };

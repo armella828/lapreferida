@@ -113,6 +113,8 @@ app.use('/api/dashboard', require('./routes/dashboard'));
 app.use('/api/reportes', require('./routes/reportes'));
 app.use('/api/ventas',  require('./routes/ventas'));
 app.use('/api/backup',  require('./routes/backup'));
+app.use('/api/descuentos', require('./routes/descuentos'));
+app.use('/api/analytics', require('./routes/analytics'));
 
 // ── Ruta de estado del servidor ───────────────────────────────
 app.get('/api/health', (req, res) => {

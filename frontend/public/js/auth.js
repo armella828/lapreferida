@@ -170,7 +170,6 @@ function initRegister() {
   const submitBtn = document.getElementById('registerBtn');
   const submitBtnText = submitBtn.innerHTML;
   const passwordInput = document.getElementById('contrasena');
-  const confirmInput = document.getElementById('confirmar_contrasena');
 
   // Indicador de fortaleza de contraseña
   if (passwordInput) {
@@ -192,21 +191,6 @@ function initRegister() {
     });
   }
 
-  // Validación de confirmación de contraseña en tiempo real
-  if (confirmInput) {
-    confirmInput.addEventListener('input', () => {
-      const pass = passwordInput.value;
-      const confirm = confirmInput.value;
-      if (confirm && pass !== confirm) {
-        confirmInput.classList.add('error');
-        confirmInput.classList.remove('success');
-      } else if (confirm) {
-        confirmInput.classList.remove('error');
-        confirmInput.classList.add('success');
-      }
-    });
-  }
-
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     clearAlert(alertBox);
@@ -215,23 +199,12 @@ function initRegister() {
     const apellido = document.getElementById('apellido').value.trim();
     const email = document.getElementById('email').value.trim();
     const contrasena = document.getElementById('contrasena').value;
-    const confirmar = document.getElementById('confirmar_contrasena').value;
     const telefono = document.getElementById('telefono').value.trim();
     const rol_id = document.getElementById('rol_id').value;
 
     // Validaciones
     if (!nombre || !apellido || !email || !contrasena) {
       showAlert(alertBox, 'Por favor completa todos los campos obligatorios.', 'error');
-      return;
-    }
-
-    if (contrasena.length < 6) {
-      showAlert(alertBox, 'La contraseña debe tener al menos 6 caracteres.', 'error');
-      return;
-    }
-
-    if (contrasena !== confirmar) {
-      showAlert(alertBox, 'Las contraseñas no coinciden.', 'error');
       return;
     }
 

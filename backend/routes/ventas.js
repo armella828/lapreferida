@@ -166,6 +166,20 @@ router.get('/:id/factura', verifyToken, async (req, res) => {
     
     doc.moveDown();
     doc.font('Helvetica-Bold');
+    const subtotal = parseFloat(venta.subtotal || 0).toFixed(2);
+    const descuento = parseFloat(venta.descuento || 0).toFixed(2);
+    const descuentoCupon = parseFloat(venta.descuento_cupon || 0).toFixed(2);
+    if (parseFloat(descuento) > 0) {
+      doc.font('Helvetica').text(`Subtotal: Bs. ${subtotal}`, { align: 'right' });
+      const descuentoPrimera = parseFloat(descuento) - parseFloat(descuentoCupon);
+      if (descuentoPrimera > 0) {
+        doc.fillColor('#1e8449').text(`Descuento primera compra: -Bs. ${descuentoPrimera.toFixed(2)}`, { align: 'right' });
+      }
+      if (parseFloat(descuentoCupon) > 0) {
+        doc.fillColor('#1e8449').text(`Cupón ${venta.codigo_descuento || ''}: -Bs. ${descuentoCupon}`, { align: 'right' });
+      }
+      doc.fillColor('#000000').font('Helvetica-Bold');
+    }
     doc.text(`Total a Pagar: Bs. ${venta.total}`, { align: 'right' });
 
     doc.end();

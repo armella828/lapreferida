@@ -195,9 +195,201 @@ function showDashboardSection(sectionId) {
   if (target) { target.style.display = 'block'; target.style.animation = 'fadeInUp 0.3s ease'; }
 }
 
-// ══════════════════════════════════════════════
-//  DASHBOARD ADMINISTRADOR (Sprint 1-3 intacto)
-// ══════════════════════════════════════════════
+async function loadDescuentos() {
+  const body = document.getElementById('descuentosBody');
+  if (!body) return;
+  const data = await apiGet('/descuentos');
+  if (!data.success) {
+    body.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--color-error)">${data.message || 'No se pudieron cargar los descuentos.'}</td></tr>`;
+    return;
+  }
+  if (!data.descuentos.length) {
+    body.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--color-gray-500)">Aún no hay descuentos creados.</td></tr>';
+    return;
+  }
+  body.innerHTML = data.descuentos.map(item => {
+    const vencimiento = item.fecha_expiracion ? item.fecha_expiracion.slice(0, 10) : 'Sin vencimiento';
+    const usos = Number(item.max_usos) > 0 ? `${item.usos} / ${item.max_usos}` : `${item.usos} (ilimitado)`;
+    return `<tr>
+      <td style="padding:0.5rem;font-weight:700">${item.codigo}</td>
+      <td style="padding:0.5rem">${Number(item.porcentaje).toFixed(2)}%</td>
+      <td style="padding:0.5rem">${usos}</td>
+      <td style="padding:0.5rem">${vencimiento}</td>
+      <td style="padding:0.5rem;color:${item.activo ? '#1e8449' : '#C0392B'};font-weight:700">${item.activo ? 'Activo' : 'Inactivo'}</td>
+      <td style="padding:0.5rem;white-space:nowrap">
+        <button class="btn btn-outline btn-sm" onclick="cambiarEstadoDescuento(${item.id}, ${!item.activo})">${item.activo ? 'Desactivar' : 'Activar'}</button>
+        <button class="btn btn-danger btn-sm" onclick="eliminarDescuento(${item.id})"><i class="fa-solid fa-trash-can"></i></button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+async function crearDescuento() {
+  const codigo = document.getElementById('descuentoCodigo')?.value.trim();
+  const porcentaje = document.getElementById('descuentoPorcentaje')?.value;
+  const maxUsos = document.getElementById('descuentoMaxUsos')?.value;
+  const fechaExpiracion = document.getElementById('descuentoExpiracion')?.value;
+  if (!codigo || !porcentaje) {
+    showToast('Completa el código y el porcentaje.', 'error');
+    return;
+  }
+  const data = await apiPost('/descuentos', { codigo, porcentaje, max_usos: maxUsos, fecha_expiracion: fechaExpiracion });
+  if (data.success) {
+    showToast(`Descuento ${data.descuento.codigo} creado`, 'success');
+    document.getElementById('descuentoCodigo').value = '';
+    document.getElementById('descuentoPorcentaje').value = '';
+    document.getElementById('descuentoMaxUsos').value = '0';
+    document.getElementById('descuentoExpiracion').value = '';
+    loadDescuentos();
+  } else {
+    showToast(data.message || 'No se pudo crear el descuento.', 'error');
+  }
+}
+
+async function cambiarEstadoDescuento(id, activo) {
+  const data = await apiPut(`/descuentos/${id}`, { activo });
+  if (data.success) {
+    showToast(activo ? 'Descuento activado' : 'Descuento desactivado', 'success');
+    loadDescuentos();
+  } else {
+    showToast(data.message || 'No se pudo actualizar.', 'error');
+  }
+}
+
+async function eliminarDescuento(id) {
+  const confirmado = await swalConfirm('¿Eliminar descuento?', 'El código dejará de estar disponible.', 'Sí, eliminar');
+  if (!confirmado) return;
+  const data = await apiDelete(`/descuentos/${id}`);
+  if (data.success) {
+    showToast('Descuento eliminado', 'success');
+    loadDescuentos();
+  } else {
+    showToast(data.message || 'No se pudo eliminar.', 'error');
+  }
+}
+
+window.loadDescuentos = loadDescuentos;
+window.crearDescuento = crearDescuento;
+window.cambiarEstadoDescuento = cambiarEstadoDescuento;
+window.eliminarDescuento = eliminarDescuento;
+
+let pronosticoDiaSeleccionado = null;
+
+async function loadAnalytics() {
+  const target = document.getElementById('analyticsContent');
+  if (!target) return;
+
+  const data = await apiGet('/analytics/resumen');
+  if (!data.success) {
+    target.innerHTML = `<p style="color:var(--color-gray-500);font-size:0.85rem">${data.message || 'No se pudo cargar el análisis.'}</p>`;
+    return;
+  }
+
+  const money = value => `Bs. ${Number(value || 0).toFixed(2)}`;
+  const dias = [...new Set((data.pronostico || []).map(item => item.fecha))].sort();
+  const diaPorFecha = {};
+  (data.pronostico || []).forEach(item => { diaPorFecha[item.fecha] = item.dia; });
+  if (!pronosticoDiaSeleccionado || !dias.includes(pronosticoDiaSeleccionado)) {
+    pronosticoDiaSeleccionado = dias.length ? dias[0] : null;
+  }
+  const forecast = (data.pronostico || [])
+    .filter(item => item.fecha === pronosticoDiaSeleccionado && item.cantidad > 0)
+    .sort((a, b) => b.cantidad - a.cantidad);
+  const etiquetaDia = fecha => `${diaPorFecha[fecha] || ''} ${Number(fecha.slice(8, 10))}`.trim();
+  const diaOptions = dias.map(fecha => `<option value="${fecha}" ${fecha === pronosticoDiaSeleccionado ? 'selected' : ''}>${etiquetaDia(fecha)}</option>`).join('');
+  const critical = (data.reposicion || []).filter(item => item.estado === 'crítico');
+  const high = (data.reposicion || []).filter(item => item.estado === 'alto');
+  const clientesPorMes = data.clientes_por_mes || [];
+  const colorFor = state => state === 'crítico' ? '#C0392B' : state === 'alto' ? '#E67E22' : '#1e8449';
+
+  const repRows = (data.reposicion || []).slice(0, 6).map(item => `
+    <tr>
+      <td style="padding:0.4rem 0.5rem;font-size:0.8rem">${item.producto}</td>
+      <td style="padding:0.4rem 0.5rem;font-size:0.8rem;text-align:center">${item.stock}</td>
+      <td style="padding:0.4rem 0.5rem;font-size:0.8rem;text-align:center">${item.cobertura_dias}</td>
+      <td style="padding:0.4rem 0.5rem;font-size:0.8rem;text-align:center;color:${colorFor(item.estado)};font-weight:700">${item.estado}</td>
+      <td style="padding:0.4rem 0.5rem;font-size:0.8rem;text-align:center">${item.sugerencia || '—'}</td>
+    </tr>`).join('');
+
+  const peakRows = (data.horas_pico || []).slice(0, 5).map(item => `
+    <tr>
+      <td style="padding:0.4rem 0.5rem;font-size:0.8rem">${item.dia}</td>
+      <td style="padding:0.4rem 0.5rem;font-size:0.8rem;text-align:center">${item.hora}</td>
+      <td style="padding:0.4rem 0.5rem;font-size:0.8rem;text-align:center">${item.pedidos}</td>
+    </tr>`).join('');
+
+  const forecastRows = forecast.map(item => `
+    <tr>
+      <td style="padding:0.4rem 0.5rem;font-size:0.8rem">${item.producto}</td>
+      <td style="padding:0.4rem 0.5rem;font-size:0.8rem;text-align:center">${item.cantidad}</td>
+    </tr>`).join('');
+
+  const clientesRows = clientesPorMes.map(item => `
+    <tr>
+      <td style="padding:0.4rem 0.5rem;font-size:0.8rem">${item.mes}</td>
+      <td style="padding:0.4rem 0.5rem;font-size:0.8rem;text-align:center">${item.clientes}</td>
+    </tr>`).join('');
+
+  target.innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0.75rem;margin-bottom:1.25rem">
+      <div style="padding:0.75rem;background:var(--color-gray-100);border-radius:var(--radius-md)">
+        <p style="font-size:0.7rem;color:var(--color-gray-500);text-transform:uppercase">Ingresos (${data.resumen.dias} días)</p>
+        <p style="font-weight:800;color:var(--color-primary)">${money(data.resumen.ingresos)}</p>
+      </div>
+      <div style="padding:0.75rem;background:var(--color-gray-100);border-radius:var(--radius-md)">
+        <p style="font-size:0.7rem;color:var(--color-gray-500);text-transform:uppercase">Ticket promedio</p>
+        <p style="font-weight:800;color:var(--color-primary)">${money(data.resumen.ticket_promedio)}</p>
+      </div>
+      <div style="padding:0.75rem;background:var(--color-gray-100);border-radius:var(--radius-md)">
+        <p style="font-size:0.7rem;color:var(--color-gray-500);text-transform:uppercase">Error de pronóstico (MAE)</p>
+        <p style="font-weight:800;color:var(--color-primary)">${Number(data.precision.mae).toFixed(2)} und.</p>
+      </div>
+      <div style="padding:0.75rem;background:var(--color-gray-100);border-radius:var(--radius-md)">
+        <p style="font-size:0.7rem;color:var(--color-gray-500);text-transform:uppercase">Alerta de stock</p>
+        <p style="font-weight:800;color:${critical.length ? '#C0392B' : '#1e8449'}">${critical.length} crítico(s) · ${high.length} alto(s)</p>
+      </div>
+      <div style="padding:0.75rem;background:var(--color-gray-100);border-radius:var(--radius-md)">
+        <p style="font-size:0.7rem;color:var(--color-gray-500);text-transform:uppercase">Efecto 10% en recompra</p>
+        <p style="font-weight:800;color:#1e8449">+${data.descuento.diferencia_recompra_pct} pp</p>
+      </div>
+      <div style="padding:0.75rem;background:var(--color-gray-100);border-radius:var(--radius-md)">
+        <p style="font-size:0.7rem;color:var(--color-gray-500);text-transform:uppercase">Clientes nuevos (${data.resumen.dias} días)</p>
+        <p style="font-weight:800;color:var(--color-primary)">${clientesPorMes.reduce((sum, item) => sum + item.clientes, 0)}</p>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem">
+      <div>
+        <p style="font-size:0.8rem;font-weight:700;color:var(--color-dark);margin-bottom:0.4rem"><i class="fa-solid fa-boxes-stacked"></i> Reposición sugerida</p>
+        <table class="table" style="width:100%"><thead><tr><th>Producto</th><th>Stock</th><th>Días</th><th>Estado</th><th>Suger.</th></tr></thead><tbody>${repRows}</tbody></table>
+      </div>
+      <div>
+        <p style="font-size:0.8rem;font-weight:700;color:var(--color-dark);margin-bottom:0.4rem"><i class="fa-solid fa-clock"></i> Horas pico</p>
+        <table class="table" style="width:100%"><thead><tr><th>Día</th><th>Hora</th><th>Pedidos</th></tr></thead><tbody>${peakRows}</tbody></table>
+      </div>
+      <div>
+        <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.4rem">
+          <p style="font-size:0.8rem;font-weight:700;color:var(--color-dark);margin:0"><i class="fa-solid fa-bread-slice"></i> Cuánto hornear</p>
+          <select id="pronosticoDia" class="form-input" style="font-size:0.75rem;padding:0.25rem 0.5rem;width:auto;margin:0">${diaOptions}</select>
+        </div>
+        <table class="table" style="width:100%"><thead><tr><th>Producto</th><th>Unidades</th></tr></thead><tbody>${forecastRows}</tbody></table>
+      </div>
+      <div>
+        <p style="font-size:0.8rem;font-weight:700;color:var(--color-dark);margin-bottom:0.4rem"><i class="fa-solid fa-user-plus"></i> Nuevos clientes por mes</p>
+        <table class="table" style="width:100%"><thead><tr><th>Mes</th><th>Clientes</th></tr></thead><tbody>${clientesRows}</tbody></table>
+      </div>
+    </div>`;
+
+  const selectorDia = document.getElementById('pronosticoDia');
+  if (selectorDia) {
+    selectorDia.addEventListener('change', (event) => {
+      pronosticoDiaSeleccionado = event.target.value;
+      loadAnalytics();
+    });
+  }
+}
+
+window.loadAnalytics = loadAnalytics;
+
 async function initAdminDashboard() {
   const session = requireAuth([1]);
   if (!session) return;
@@ -219,6 +411,8 @@ async function initAdminDashboard() {
   await loadProductosAdmin();
   await loadPedidosAdmin();
   initReportesAdmin();
+  loadAnalytics();
+  loadDescuentos();
 
   showDashboardSection('overview');
 
@@ -231,6 +425,7 @@ async function initAdminDashboard() {
   // Exponer para window
   window._loadAdminStats = loadAdminStats;
   window._loadUsersTable = loadUsersTable;
+  window._loadAnalytics = loadAnalytics;
   window._loadDashboardStats = loadDashboardStats;
   window._loadDashboardCharts = loadDashboardCharts;
   window._loadPedidosTable = loadPedidosAdmin;
@@ -1047,6 +1242,23 @@ function initEmpleadoDashboard() {
   const welcomeName = document.getElementById('welcomeName');
   if (welcomeName) welcomeName.textContent = session.user.nombre;
 
+  const profileName = document.getElementById('profileName');
+  if (profileName) profileName.textContent = `${session.user.nombre} ${session.user.apellido || ''}`.trim();
+  const profileAvatar = document.getElementById('profileAvatar');
+  if (profileAvatar) profileAvatar.textContent = (session.user.nombre || 'E').charAt(0).toUpperCase();
+  const profileRol = document.getElementById('profileRol');
+  if (profileRol) profileRol.textContent = session.user.nombre_rol || 'Empleado';
+  const profileNombre = document.getElementById('profileNombre');
+  if (profileNombre) profileNombre.textContent = `${session.user.nombre} ${session.user.apellido || ''}`.trim();
+  const profileEmail = document.getElementById('profileEmail');
+  if (profileEmail) profileEmail.textContent = session.user.email || '—';
+  const profileTelefono = document.getElementById('profileTelefono');
+  if (profileTelefono) profileTelefono.textContent = session.user.telefono || 'No registrado';
+  const profileFecha = document.getElementById('profileFecha');
+  if (profileFecha && session.user.fecha_creacion) {
+    profileFecha.textContent = new Date(session.user.fecha_creacion).toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric' });
+  }
+
   showDashboardSection('overview');
 
   // Sprint 4: cargar pedidos reales y notificaciones
@@ -1198,11 +1410,20 @@ function initClienteDashboard() {
   if (userFecha) userFecha.textContent = new Date(session.user.fecha_creacion).toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric' });
   if (userRol) userRol.textContent = session.user.nombre_rol;
 
+  // Descuento automático del 10% en la primera compra
+  apiGet('/pedidos/descuento-primera-compra').then(data => {
+    if (data.success) {
+      descuentoPrimeraCompra = !!data.descuento_disponible;
+      actualizarCarritoUI();
+    }
+  }).catch(() => {});
+
   // Sprint 4: cargar catálogo y pedidos reales
   loadCatalogoCliente();
   loadMisPedidos();
   window._loadMisPedidos = loadMisPedidos;
   window._loadCatalogoCliente = loadCatalogoCliente;
+  window.aplicarCupon = aplicarCupon;
 
   // Socket.IO para actualizaciones de pedido en tiempo real
   if (window.lpSocket) {
@@ -1263,6 +1484,38 @@ let carrito = {};
 let carritoTotal = 0;
 let cartDeliveryMode = 'retiro';
 let cartDeliveryCost = 0;
+let descuentoPrimeraCompra = false;
+let cuponAplicado = null;
+
+function calcularDescuentoCarrito() {
+  return descuentoPrimeraCompra ? Math.round(carritoTotal * 0.10 * 100) / 100 : 0;
+}
+
+function calcularDescuentoCupon() {
+  if (!cuponAplicado) return 0;
+  const base = Math.max(0, carritoTotal - calcularDescuentoCarrito());
+  return Math.round(base * Number(cuponAplicado.porcentaje) / 100 * 100) / 100;
+}
+
+async function aplicarCupon() {
+  const input = document.getElementById('codigoCupon');
+  const estado = document.getElementById('cuponEstado');
+  const codigo = input?.value.trim();
+  if (!codigo) {
+    if (estado) { estado.textContent = 'Ingresa un código.'; estado.style.color = '#C0392B'; }
+    return;
+  }
+  const data = await apiGet(`/descuentos/validar?codigo=${encodeURIComponent(codigo)}`);
+  if (data.success && data.valido) {
+    cuponAplicado = data.descuento;
+    if (estado) { estado.textContent = `Cupón ${data.descuento.codigo} aplicado (${Number(data.descuento.porcentaje).toFixed(0)}%).`; estado.style.color = '#1e8449'; }
+    actualizarCarritoUI();
+  } else {
+    cuponAplicado = null;
+    if (estado) { estado.textContent = data.message || 'Código no válido.'; estado.style.color = '#C0392B'; }
+    actualizarCarritoUI();
+  }
+}
 
 function agregarAlCarrito(id, nombre, precio, imagen = '') {
   if (!carrito[id]) { carrito[id] = { id, nombre, precio: parseFloat(precio), cantidad: 0, imagen }; }
@@ -1304,12 +1557,20 @@ function actualizarCarritoUI() {
   const subtotal2 = document.getElementById('cartSubtotal2');
   const shippingEl = document.getElementById('cartShipping');
   const total2 = document.getElementById('carritoTotal2');
+  const ahorro1 = document.getElementById('cartAhorro1');
+  const descuento2 = document.getElementById('cartDescuento2');
+  const cupon2 = document.getElementById('cartCupon2');
 
+  const descuento = calcularDescuentoCarrito();
+  const descuentoCupon = calcularDescuentoCupon();
   if (subtotal1) subtotal1.textContent = `Bs. ${carritoTotal.toFixed(2)}`;
-  if (total1) total1.textContent = `Bs. ${carritoTotal.toFixed(2)}`;
+  if (ahorro1) ahorro1.textContent = `Bs. ${(descuento + descuentoCupon).toFixed(2)}`;
+  if (total1) total1.textContent = `Bs. ${(carritoTotal - descuento - descuentoCupon).toFixed(2)}`;
   if (subtotal2) subtotal2.textContent = `Bs. ${carritoTotal.toFixed(2)}`;
+  if (descuento2) descuento2.textContent = `Bs. ${descuento.toFixed(2)}`;
+  if (cupon2) cupon2.textContent = `Bs. ${descuentoCupon.toFixed(2)}`;
 
-  const finalTotal = carritoTotal + cartDeliveryCost;
+  const finalTotal = carritoTotal - descuento - descuentoCupon + cartDeliveryCost;
   if (shippingEl) shippingEl.textContent = cartDeliveryCost === 0 ? 'Gratis' : `Bs. ${cartDeliveryCost.toFixed(2)}`;
   if (total2) total2.textContent = `Bs. ${finalTotal.toFixed(2)}`;
 
@@ -1511,7 +1772,9 @@ async function realizarPedido() {
   const items = Object.values(carrito);
   if (!items.length) { showToast('Tu carrito está vacío', 'warning'); return; }
 
-  const totalFinal = carritoTotal + cartDeliveryCost;
+  const descuento = calcularDescuentoCarrito();
+  const descuentoCupon = calcularDescuentoCupon();
+  const totalFinal = carritoTotal - descuento - descuentoCupon + cartDeliveryCost;
 
   // Recopilar extras
   const notas = document.getElementById('notasPedido')?.value || '';
@@ -1557,12 +1820,19 @@ async function realizarPedido() {
     tipo_entrega: cartDeliveryMode,
     fecha_entrega: fechaEntrega,
     hora_entrega: horaEntrega,
-    direccion: direccionEntrega
+    direccion: direccionEntrega,
+    codigo_descuento: cuponAplicado ? cuponAplicado.codigo : null
   });
 
   if (data.success) {
     carrito = {};
     carritoTotal = 0;
+    descuentoPrimeraCompra = false;
+    cuponAplicado = null;
+    const codigoInput = document.getElementById('codigoCupon');
+    const cuponEstado = document.getElementById('cuponEstado');
+    if (codigoInput) codigoInput.value = '';
+    if (cuponEstado) cuponEstado.textContent = '';
     actualizarCarritoUI();
     closeCartDrawer();
 
@@ -2171,6 +2441,10 @@ window.loadMisCompras = loadMisCompras;
 //  GESTIÓN DE RESPALDOS (BACKUP & RESTORE)
 // ══════════════════════════════════════════════
 
+// ════════════════════════════════════════════════════════════════
+//  GESTIÓN DE RESPALDOS (BACKUP & RESTORE CON MODO SEGURO)
+// ════════════════════════════════════════════════════════════════
+
 async function loadBackupsTable() {
   const tbody = document.getElementById('backupsTableBody');
   if (!tbody) return;
@@ -2189,20 +2463,30 @@ async function loadBackupsTable() {
     if (!data.backups || data.backups.length === 0) {
       tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;padding:3rem;color:var(--color-gray-400)">
         <i class="fa-solid fa-folder-open" style="font-size:2.5rem;display:block;margin-bottom:0.5rem"></i>
-        No se han encontrado archivos de respaldo guardados.<br>Haz clic en <strong>"Crear Respaldo"</strong> para generar el primero.
+        No se han encontrado archivos de respaldo guardados.<br>Haz clic en <strong>"Crear Respaldo en Servidor"</strong> para generar el primero.
       </td></tr>`;
       return;
     }
 
     tbody.innerHTML = data.backups.map(b => {
       const fecha = new Date(b.fecha).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' });
+      const isEmergency = b.filename.startsWith('EMERGENCIA_');
+      
+      const badgeTipo = isEmergency
+        ? `<span class="badge" style="background:#FEF3C7;color:#92400E;border:1px solid #FCD34D;font-weight:600;margin-left:0.5rem"><i class="fa-solid fa-shield-halved"></i> Auto-Emergencia</span>`
+        : '';
+
+      const iconFile = isEmergency
+        ? '<i class="fa-solid fa-shield-cat" style="color:#D97706;margin-right:0.4rem"></i>'
+        : '<i class="fa-solid fa-file-code" style="color:var(--color-primary);margin-right:0.4rem"></i>';
+
       return `<tr>
-        <td><strong><i class="fa-solid fa-file-code" style="color:var(--color-primary);margin-right:0.4rem"></i>${b.filename}</strong></td>
+        <td><strong>${iconFile}${b.filename}</strong>${badgeTipo}</td>
         <td>${fecha}</td>
         <td><span class="badge" style="background:var(--color-gray-100);color:var(--color-dark)">${b.sizeFormatted}</span></td>
         <td style="text-align:right">
-          <button class="btn btn-outline btn-sm" onclick="descargarBackupArchivo('${b.filename}')" title="Descargar"><i class="fa-solid fa-download"></i></button>
-          <button class="btn btn-primary btn-sm" onclick="restaurarBackupServer('${b.filename}')" title="Restaurar este respaldo"><i class="fa-solid fa-rotate-left"></i> Restaurar</button>
+          <button class="btn btn-outline btn-sm" onclick="descargarBackupArchivo('${b.filename}')" title="Descargar este archivo"><i class="fa-solid fa-download"></i></button>
+          <button class="btn btn-sm" style="background:#D97706;color:#fff;border:none;margin:0 0.2rem" onclick="restaurarBackupServer('${b.filename}')" title="Restaurar este respaldo con Modo Seguro"><i class="fa-solid fa-rotate-left"></i> Restaurar</button>
           <button class="btn btn-danger btn-sm" onclick="eliminarBackupServer('${b.filename}')" title="Eliminar"><i class="fa-solid fa-trash"></i></button>
         </td>
       </tr>`;
@@ -2213,7 +2497,7 @@ async function loadBackupsTable() {
 }
 
 async function crearBackupServer() {
-  showToast('Generando respaldo de base de datos...', 'info');
+  showToast('Generando respaldo ultrarrápido...', 'info');
   const data = await apiPost('/backup/create', {});
   if (data.success) {
     swalSuccess('¡Respaldo Creado!', `El archivo ${data.filename} se generó exitosamente.`);
@@ -2224,9 +2508,10 @@ async function crearBackupServer() {
 }
 
 async function descargarBackupDirecto() {
+  showToast('Preparando descarga de respaldo...', 'info');
   const data = await apiPost('/backup/create', {});
   if (data.success && data.data) {
-    const jsonStr = JSON.stringify(data.data, null, 2);
+    const jsonStr = JSON.stringify(data.data);
     const blob = new Blob([jsonStr], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -2234,10 +2519,33 @@ async function descargarBackupDirecto() {
     a.download = data.filename || `la_preferida_backup_${Date.now()}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    showToast('Copia de respaldo descargada en tu equipo', 'success');
+    showToast('Copia de respaldo JSON descargada a tu equipo', 'success');
   } else {
     swalError('Error', 'No se pudo generar la copia de respaldo.');
   }
+}
+
+function descargarBackupSQL() {
+  const session = getSession();
+  showToast('Generando volcado SQL seguro...', 'info');
+  fetch(`${API_BASE}/backup/download-sql`, {
+    headers: { 'Authorization': `Bearer ${session?.token}` }
+  })
+    .then(async res => {
+      if (!res.ok) throw new Error('Error al generar SQL');
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `la_preferida_dump_seguro_${Date.now()}.sql`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Volcado SQL seguro descargado', 'success');
+    })
+    .catch(err => {
+      console.error('Error al descargar SQL:', err);
+      swalError('Error', 'No se pudo generar el volcado SQL seguro.');
+    });
 }
 
 function descargarBackupArchivo(filename) {
@@ -2258,20 +2566,64 @@ function descargarBackupArchivo(filename) {
 }
 
 async function restaurarBackupServer(filename) {
-  const ok = await swalConfirm(
-    '¿Restaurar Base de Datos?',
-    `ADVERTENCIA: Se sobreescribirán los datos con la copia "${filename}". ¿Deseas continuar?`,
-    '⚠️ Sí, Restaurar'
-  );
-  if (!ok) return;
+  if (window.Swal) {
+    const result = await Swal.fire({
+      icon: 'warning',
+      title: '¿Restaurar Base de Datos?',
+      html: `
+        <div style="text-align:left;font-size:0.88rem;color:#374151;line-height:1.5">
+          <p style="margin-bottom:0.75rem">Se aplicará la copia: <strong>${filename}</strong></p>
+          
+          <div style="background:#EFF6FF;border:1px solid #BFDBFE;padding:0.75rem 1rem;border-radius:8px;margin-bottom:0.85rem">
+            <label style="display:flex;align-items:flex-start;gap:0.6rem;cursor:pointer;font-weight:600;color:#1E40AF">
+              <input type="checkbox" id="chkPreservarCompras" checked style="margin-top:0.2rem;transform:scale(1.25);accent-color:#2563EB">
+              <span>🛡️ Modo Seguro: Conservar compras y pedidos de clientes (Recomendado)</span>
+            </label>
+            <p style="margin:0.35rem 0 0 1.7rem;font-size:0.8rem;color:#3B82F6">
+              Mantiene intacto todo el historial de ventas, pedidos y detalles actuales. Solo actualiza productos, usuarios, roles y descuentos.
+            </p>
+          </div>
 
-  showToast('Restaurando datos desde respaldo...', 'info');
-  const data = await apiPost(`/backup/restore/${filename}`, {});
-  if (data.success) {
-    swalSuccess('¡Restauración Completada!', data.message);
-    loadBackupsTable();
+          <div style="background:#ECFDF5;border:1px solid #A7F3D0;padding:0.6rem 0.85rem;border-radius:6px;font-size:0.8rem;color:#065F46">
+            <i class="fa-solid fa-shield-halved" style="margin-right:0.3rem"></i>
+            Se creará automáticamente un respaldo de emergencia de tus datos actuales antes de restaurar.
+          </div>
+        </div>
+      `,
+      showCancelButton: true,
+      confirmButtonText: '<i class="fa-solid fa-rotate-left"></i> Sí, Restaurar',
+      cancelButtonText: 'Cancelar',
+      confirmButtonColor: '#D97706',
+      cancelButtonColor: '#6B7280',
+      preConfirm: () => {
+        const chk = document.getElementById('chkPreservarCompras');
+        return {
+          preservarCompras: chk ? chk.checked : true
+        };
+      }
+    });
+
+    if (!result.isConfirmed) return;
+
+    const preservarCompras = result.value.preservarCompras;
+    showToast('Restaurando datos...', 'info');
+    const data = await apiPost(`/backup/restore/${filename}`, { preservarCompras });
+    if (data.success) {
+      swalSuccess('¡Restauración Exitosa!', data.message);
+      loadBackupsTable();
+    } else {
+      swalError('Error al Restaurar', data.message);
+    }
   } else {
-    swalError('Error al Restaurar', data.message);
+    const ok = confirm(`¿Deseas restaurar ${filename}?`);
+    if (!ok) return;
+    const data = await apiPost(`/backup/restore/${filename}`, { preservarCompras: true });
+    if (data.success) {
+      alert(data.message);
+      loadBackupsTable();
+    } else {
+      alert(data.message);
+    }
   }
 }
 
@@ -2292,31 +2644,99 @@ async function restaurarBackupDesdeArchivo(event) {
   const file = event.target.files[0];
   if (!file) return;
 
-  const ok = await swalConfirm(
-    '¿Restaurar desde archivo subido?',
-    `ADVERTENCIA: Se importarán los datos contenidos en "${file.name}". ¿Deseas continuar?`,
-    '⚠️ Sí, Restaurar'
-  );
-  if (!ok) { event.target.value = ''; return; }
+  if (window.Swal) {
+    const result = await Swal.fire({
+      icon: 'warning',
+      title: '¿Restaurar desde Archivo?',
+      html: `
+        <div style="text-align:left;font-size:0.88rem;color:#374151;line-height:1.5">
+          <p style="margin-bottom:0.75rem">Archivo seleccionado: <strong>${file.name}</strong></p>
+          
+          <div style="background:#EFF6FF;border:1px solid #BFDBFE;padding:0.75rem 1rem;border-radius:8px;margin-bottom:0.85rem">
+            <label style="display:flex;align-items:flex-start;gap:0.6rem;cursor:pointer;font-weight:600;color:#1E40AF">
+              <input type="checkbox" id="chkPreservarComprasUpload" checked style="margin-top:0.2rem;transform:scale(1.25);accent-color:#2563EB">
+              <span>🛡️ Modo Seguro: Conservar compras y pedidos de clientes (Recomendado)</span>
+            </label>
+            <p style="margin:0.35rem 0 0 1.7rem;font-size:0.8rem;color:#3B82F6">
+              Mantiene intacto todo el historial de ventas, pedidos y detalles actuales. Solo actualiza productos, usuarios, roles y descuentos.
+            </p>
+          </div>
 
-  const reader = new FileReader();
-  reader.onload = async (e) => {
-    try {
-      const backupData = JSON.parse(e.target.result);
-      const data = await apiPost('/backup/restore-upload', { backupData });
-      if (data.success) {
-        swalSuccess('¡Restauración Exitosa!', data.message);
-        loadBackupsTable();
-      } else {
-        swalError('Error al restaurar', data.message);
+          <div style="background:#ECFDF5;border:1px solid #A7F3D0;padding:0.6rem 0.85rem;border-radius:6px;font-size:0.8rem;color:#065F46">
+            <i class="fa-solid fa-shield-halved" style="margin-right:0.3rem"></i>
+            Se creará automáticamente un respaldo de emergencia de tus datos actuales antes de restaurar.
+          </div>
+        </div>
+      `,
+      showCancelButton: true,
+      confirmButtonText: '<i class="fa-solid fa-rotate-left"></i> Sí, Restaurar',
+      cancelButtonText: 'Cancelar',
+      confirmButtonColor: '#D97706',
+      cancelButtonColor: '#6B7280',
+      preConfirm: () => {
+        const chk = document.getElementById('chkPreservarComprasUpload');
+        return {
+          preservarCompras: chk ? chk.checked : true
+        };
       }
-    } catch (err) {
-      swalError('Archivo Inválido', 'El archivo seleccionado no tiene un formato JSON válido.');
+    });
+
+    if (!result.isConfirmed) {
+      event.target.value = '';
+      return;
     }
-    event.target.value = '';
-  };
-  reader.readAsText(file);
+
+    const preservarCompras = result.value.preservarCompras;
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      try {
+        const backupData = JSON.parse(e.target.result);
+        showToast('Restaurando datos desde archivo subido...', 'info');
+        const data = await apiPost('/backup/restore-upload', { backupData, preservarCompras });
+        if (data.success) {
+          swalSuccess('¡Restauración Exitosa!', data.message);
+          loadBackupsTable();
+        } else {
+          swalError('Error al restaurar', data.message);
+        }
+      } catch (err) {
+        swalError('Archivo Inválido', 'El archivo seleccionado no tiene un formato JSON válido.');
+      }
+      event.target.value = '';
+    };
+    reader.readAsText(file);
+  } else {
+    const ok = confirm(`¿Deseas restaurar desde ${file.name}?`);
+    if (!ok) { event.target.value = ''; return; }
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      try {
+        const backupData = JSON.parse(e.target.result);
+        const data = await apiPost('/backup/restore-upload', { backupData, preservarCompras: true });
+        if (data.success) {
+          alert(data.message);
+          loadBackupsTable();
+        } else {
+          alert(data.message);
+        }
+      } catch (err) {
+        alert('Archivo inválido');
+      }
+      event.target.value = '';
+    };
+    reader.readAsText(file);
+  }
 }
+
+window.loadBackupsTable = loadBackupsTable;
+window.crearBackupServer = crearBackupServer;
+window.descargarBackupDirecto = descargarBackupDirecto;
+window.descargarBackupSQL = descargarBackupSQL;
+window.descargarBackupArchivo = descargarBackupArchivo;
+window.restaurarBackupServer = restaurarBackupServer;
+window.eliminarBackupServer = eliminarBackupServer;
+window.restaurarBackupDesdeArchivo = restaurarBackupDesdeArchivo;
+
 
 // Enganchar cargar respaldos al hacer clic en el linkBackups
 document.addEventListener('DOMContentLoaded', () => {

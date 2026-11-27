@@ -1,9 +1,61 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
-const { Pedido, DetallePedido, Producto, Usuario, Rol, Venta, Op, sequelize } = require('../database');
+const { Pedido, DetallePedido, Producto, Usuario, Rol, Venta, Descuento, Op, sequelize } = require('../database');
 const { verifyToken, requirePermission, ROL_IDS } = require('../middleware/auth');
 
 const router = express.Router();
+
+const PORCENTAJE_DESCUENTO_PRIMERA_COMPRA = 0.10;
+
+// ── Helper: saber si un cliente aún no tiene ninguna compra ─────
+async function tieneDescuentoPrimeraCompra(usuarioId) {
+  if (!usuarioId) return false;
+  const usuario = await Usuario.findByPk(usuarioId, { attributes: ['id', 'email'] });
+  if (!usuario || usuario.email === 'mostrador@lapreferida.com') return false;
+
+  const [ventas, pedidos] = await Promise.all([
+    Venta.count({ where: { cliente_id: usuarioId } }),
+    Pedido.count({ where: { usuario_id: usuarioId, estado: { [Op.notIn]: ['cancelado'] } } })
+  ]);
+  return ventas === 0 && pedidos === 0;
+}
+
+function calcularDescuento(subtotal, aplica) {
+  return aplica ? Math.round(subtotal * PORCENTAJE_DESCUENTO_PRIMERA_COMPRA * 100) / 100 : 0;
+}
+
+async function prepararCupon(codigo, subtotal, descuentoBase) {
+  if (!codigo) return { codigo: null, descuentoCupon: 0, descuento: null };
+  const codigoNormalizado = String(codigo).trim().toUpperCase();
+  const cupon = await Descuento.findOne({ where: { codigo: codigoNormalizado } });
+  if (!cupon || !cupon.activo) {
+    throw new Error('El código de descuento no existe o está inactivo.');
+  }
+  if (Number(cupon.max_usos) > 0 && Number(cupon.usos) >= Number(cupon.max_usos)) {
+    throw new Error('El código de descuento ya agotó sus usos.');
+  }
+  if (cupon.fecha_expiracion && new Date(cupon.fecha_expiracion) < new Date(new Date().toDateString())) {
+    throw new Error('El código de descuento está vencido.');
+  }
+  const base = Math.max(0, subtotal - descuentoBase);
+  const descuentoCupon = Math.round(base * Number(cupon.porcentaje) / 100 * 100) / 100;
+  return { codigo: codigoNormalizado, descuentoCupon, descuento: cupon };
+}
+
+// ── GET /api/pedidos/descuento-primera-compra ───────────────────
+router.get('/descuento-primera-compra', verifyToken, requirePermission('orders.mine'), async (req, res) => {
+  try {
+    const clienteId = req.query.cliente_id ? Number(req.query.cliente_id) : req.user.id;
+    if (clienteId !== req.user.id && req.user.rol_id === ROL_IDS.CLIENTE) {
+      return res.status(403).json({ success: false, message: 'No tienes permiso para consultar este descuento.' });
+    }
+    const disponible = await tieneDescuentoPrimeraCompra(clienteId);
+    return res.json({ success: true, descuento_disponible: disponible, porcentaje: 10 });
+  } catch (err) {
+    console.error('Error al consultar descuento:', err);
+    return res.status(500).json({ success: false, message: 'Error interno del servidor.' });
+  }
+});
 
 // ── Función para verificar y emitir alertas de stock ──────────
 async function verificarStock(io) {
@@ -31,13 +83,13 @@ async function verificarStock(io) {
 // ── POST /api/pedidos — crear pedido (Cliente) ─────────────────
 router.post('/', verifyToken, requirePermission('orders.create'), async (req, res) => {
   try {
-    const { items, notas, metodo_pago, tipo_entrega, fecha_entrega, hora_entrega, direccion } = req.body;
+    const { items, notas, metodo_pago, tipo_entrega, fecha_entrega, hora_entrega, direccion, codigo_descuento } = req.body;
     if (!items || !items.length) {
       return res.status(400).json({ success: false, message: 'El pedido debe contener al menos un producto.' });
     }
 
-    // Calcular total y verificar stock
-    let total = 0;
+    // Calcular subtotal, descuento y verificar stock
+    let subtotal = 0;
     const detalles = [];
     for (const item of items) {
       const producto = await Producto.findByPk(item.producto_id);
@@ -47,18 +99,31 @@ router.post('/', verifyToken, requirePermission('orders.create'), async (req, re
       if (producto.stock < item.cantidad) {
         return res.status(400).json({ success: false, message: `Stock insuficiente para ${producto.nombre}. Disponible: ${producto.stock}` });
       }
-      const subtotal = parseFloat(producto.precio) * item.cantidad;
-      total += subtotal;
-      detalles.push({ producto_id: item.producto_id, cantidad: item.cantidad, precio_unitario: parseFloat(producto.precio), subtotal });
+      const subtotalItem = parseFloat(producto.precio) * item.cantidad;
+      subtotal += subtotalItem;
+      detalles.push({ producto_id: item.producto_id, cantidad: item.cantidad, precio_unitario: parseFloat(producto.precio), subtotal: subtotalItem });
     }
 
+    const descuentoPrimera = calcularDescuento(subtotal, await tieneDescuentoPrimeraCompra(req.user.id));
+    let cupon;
+    try {
+      cupon = await prepararCupon(codigo_descuento, subtotal, descuentoPrimera);
+    } catch (err) {
+      return res.status(400).json({ success: false, message: err.message });
+    }
+    const descuento = Math.round((descuentoPrimera + cupon.descuentoCupon) * 100) / 100;
+    const total = Math.round((subtotal - descuento) * 100) / 100;
+
     // Crear pedido
-    const pedido = await Pedido.create({ usuario_id: req.user.id, total, notas: notas || null, estado: 'pendiente', metodo_pago: metodo_pago || 'efectivo', tipo_entrega: tipo_entrega || 'retiro', fecha_entrega: fecha_entrega || null, hora_entrega: hora_entrega || null, direccion: direccion || null });
+    const pedido = await Pedido.create({ usuario_id: req.user.id, subtotal, descuento, descuento_cupon: cupon.descuentoCupon, codigo_descuento: cupon.codigo, total, notas: notas || null, estado: 'pendiente', metodo_pago: metodo_pago || 'efectivo', tipo_entrega: tipo_entrega || 'retiro', fecha_entrega: fecha_entrega || null, hora_entrega: hora_entrega || null, direccion: direccion || null });
 
     // Crear detalles y descontar stock
     for (const detalle of detalles) {
       await DetallePedido.create({ pedido_id: pedido.id, ...detalle });
       await Producto.decrement('stock', { by: detalle.cantidad, where: { id: detalle.producto_id } });
+    }
+    if (cupon.descuento) {
+      await Descuento.increment('usos', { where: { id: cupon.descuento.id } });
     }
 
     // Cargar pedido completo para emitir
@@ -113,6 +178,10 @@ async function registrarVentaDePedido(pedido) {
     numero_venta,
     cliente_id: pedido.usuario_id,
     pedido_id: pedido.id,
+    subtotal: pedido.subtotal,
+    descuento: pedido.descuento,
+    descuento_cupon: pedido.descuento_cupon,
+    codigo_descuento: pedido.codigo_descuento,
     total: pedido.total,
     metodo_pago: pedido.metodo_pago,
     estado_pago: 'Completado'
@@ -122,7 +191,7 @@ async function registrarVentaDePedido(pedido) {
 // ── POST /api/pedidos/mostrador — venta presencial en tienda (Público General o cliente registrado) ─
 router.post('/mostrador', verifyToken, requirePermission('orders.create'), async (req, res) => {
   try {
-    const { items, notas, metodo_pago, cliente_id } = req.body;
+    const { items, notas, metodo_pago, cliente_id, codigo_descuento } = req.body;
     if (!items || !items.length) {
       return res.status(400).json({ success: false, message: 'La venta debe contener al menos un producto.' });
     }
@@ -140,8 +209,8 @@ router.post('/mostrador', verifyToken, requirePermission('orders.create'), async
       clienteId = publico.id;
     }
 
-    // Calcular total y verificar stock
-    let total = 0;
+    // Calcular subtotal, descuento y verificar stock
+    let subtotal = 0;
     const detalles = [];
     for (const item of items) {
       const producto = await Producto.findByPk(item.producto_id);
@@ -151,14 +220,28 @@ router.post('/mostrador', verifyToken, requirePermission('orders.create'), async
       if (producto.stock < item.cantidad) {
         return res.status(400).json({ success: false, message: `Stock insuficiente para ${producto.nombre}. Disponible: ${producto.stock}` });
       }
-      const subtotal = parseFloat(producto.precio) * item.cantidad;
-      total += subtotal;
-      detalles.push({ producto_id: item.producto_id, cantidad: item.cantidad, precio_unitario: parseFloat(producto.precio), subtotal });
+      const subtotalItem = parseFloat(producto.precio) * item.cantidad;
+      subtotal += subtotalItem;
+      detalles.push({ producto_id: item.producto_id, cantidad: item.cantidad, precio_unitario: parseFloat(producto.precio), subtotal: subtotalItem });
     }
+
+    const descuentoPrimera = calcularDescuento(subtotal, await tieneDescuentoPrimeraCompra(clienteId));
+    let cupon;
+    try {
+      cupon = await prepararCupon(codigo_descuento, subtotal, descuentoPrimera);
+    } catch (err) {
+      return res.status(400).json({ success: false, message: err.message });
+    }
+    const descuento = Math.round((descuentoPrimera + cupon.descuentoCupon) * 100) / 100;
+    const total = Math.round((subtotal - descuento) * 100) / 100;
 
     // Cobrar: la venta queda entregada de inmediato (retiro en tienda)
     const pedido = await Pedido.create({
       usuario_id: clienteId,
+      subtotal,
+      descuento,
+      descuento_cupon: cupon.descuentoCupon,
+      codigo_descuento: cupon.codigo,
       total,
       notas: notas ? `[VENTA MOSTRADOR] ${notas}` : '[VENTA MOSTRADOR]',
       estado: 'entregado',
@@ -173,6 +256,10 @@ router.post('/mostrador', verifyToken, requirePermission('orders.create'), async
     for (const detalle of detalles) {
       await DetallePedido.create({ pedido_id: pedido.id, ...detalle });
       await Producto.decrement('stock', { by: detalle.cantidad, where: { id: detalle.producto_id } });
+    }
+
+    if (cupon.descuento) {
+      await Descuento.increment('usos', { where: { id: cupon.descuento.id } });
     }
 
     // Registrar la venta en el historial del día (misma lógica que marcar como entregado)

@@ -35,6 +35,7 @@ COPY backend/middleware ./middleware
 COPY backend/routes ./routes
 COPY backend/config ./config
 COPY backend/migrations ./migrations
+COPY analisis /app/analisis
 
 # Copiar el build del frontend generado en la etapa 1
 COPY --from=frontend-build /app/frontend/dist ../frontend/dist

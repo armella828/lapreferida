@@ -269,10 +269,34 @@
             <p style="color:var(--color-gray-500);font-size:0.875rem;margin-top:0.25rem">Tu información personal</p>
           </div>
           <div class="card">
-            <div class="card-body" style="text-align:center;padding:2.5rem">
+            <div class="card-body" style="text-align:center;padding:2rem">
               <div style="width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,#8B5E3C,#D4A853);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:1.75rem;margin:0 auto 1rem" id="profileAvatar" aria-hidden="true">E</div>
               <h3 style="font-family:var(--font-heading);font-size:1.5rem;color:var(--color-dark)" id="profileName">Empleado</h3>
-              <span class="badge badge-empleado" style="margin-top:0.5rem">Empleado</span>
+              <span class="badge badge-empleado" style="margin-top:0.5rem" id="profileRol">Empleado</span>
+            </div>
+            <div class="card-body" style="border-top:1px solid var(--color-gray-100);padding:1.5rem">
+              <div style="display:grid;gap:1rem">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+                  <div style="background:var(--color-gray-100);border-radius:var(--radius-md);padding:1rem">
+                    <p style="font-size:0.72rem;color:var(--color-gray-500);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.35rem"><i class="fa-solid fa-user"></i> Nombre registrado</p>
+                    <p style="font-weight:600;color:var(--color-dark);font-size:0.875rem" id="profileNombre">—</p>
+                  </div>
+                  <div style="background:var(--color-gray-100);border-radius:var(--radius-md);padding:1rem">
+                    <p style="font-size:0.72rem;color:var(--color-gray-500);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.35rem"><i class="fa-solid fa-envelope"></i> Correo</p>
+                    <p style="font-weight:600;color:var(--color-dark);font-size:0.875rem;word-break:break-all" id="profileEmail">—</p>
+                  </div>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+                  <div style="background:var(--color-gray-100);border-radius:var(--radius-md);padding:1rem">
+                    <p style="font-size:0.72rem;color:var(--color-gray-500);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.35rem"><i class="fa-solid fa-phone"></i> Teléfono</p>
+                    <p style="font-weight:600;color:var(--color-dark);font-size:0.875rem" id="profileTelefono">—</p>
+                  </div>
+                  <div style="background:var(--color-gray-100);border-radius:var(--radius-md);padding:1rem">
+                    <p style="font-size:0.72rem;color:var(--color-gray-500);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.35rem"><i class="fa-solid fa-calendar"></i> Fecha de registro</p>
+                    <p style="font-weight:600;color:var(--color-dark);font-size:0.875rem" id="profileFecha">—</p>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -303,7 +327,7 @@
 
         <!-- Selección de cliente -->
         <label style="font-size:0.72rem;font-weight:600;color:var(--color-gray-500);text-transform:uppercase;margin-bottom:0.35rem;display:block">Cliente</label>
-        <select id="mostradorCliente" class="form-input" style="font-size:0.85rem;padding:0.6rem;margin-bottom:1.25rem">
+        <select id="mostradorCliente" class="form-input" style="font-size:0.85rem;padding:0.6rem;margin-bottom:1.25rem" onchange="actualizarDescuentoMostrador()">
           <option value="">👤 Público General</option>
         </select>
 
@@ -314,6 +338,13 @@
           <option value="Código QR">📱 Código QR</option>
         </select>
 
+        <label style="font-size:0.72rem;font-weight:600;color:var(--color-gray-500);text-transform:uppercase;margin-bottom:0.35rem;display:block">Código de descuento (opcional)</label>
+        <div style="display:flex;gap:0.5rem;margin-bottom:1.25rem">
+          <input type="text" id="mostradorCupon" class="form-input" style="flex:1;font-size:0.85rem;padding:0.6rem;text-transform:uppercase" placeholder="Ej: PAN20" />
+          <button type="button" class="btn btn-outline btn-sm" onclick="aplicarCuponMostrador()">Aplicar</button>
+        </div>
+        <span id="mostradorCuponEstado" style="font-size:0.75rem;color:var(--color-gray-500);display:block;margin-top:-0.9rem;margin-bottom:1rem"></span>
+
         <!-- Notas -->
         <label style="font-size:0.72rem;font-weight:600;color:var(--color-gray-500);text-transform:uppercase;margin-bottom:0.35rem;display:block">Notas (opcional)</label>
         <textarea id="mostradorNotas" class="form-input" style="height:52px;resize:none;font-size:0.85rem;padding:0.6rem" placeholder="Ej: cambio de Bs. 50, sin bolsa..."></textarea>
@@ -321,7 +352,7 @@
 
       <div style="padding:1.25rem 1.5rem;border-top:1px solid var(--color-gray-100,#F0E9E3)">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
-          <span style="font-size:0.9rem;color:var(--color-gray-500)">Total a cobrar</span>
+          <span style="font-size:0.9rem;color:var(--color-gray-500)">Total a cobrar <span id="mostradorDescuento" style="display:none;font-size:0.75rem;color:var(--color-success)"></span></span>
           <span id="mostradorTotal" style="font-weight:800;font-size:1.35rem;color:var(--color-primary)">Bs. 0.00</span>
         </div>
         <button class="btn btn-primary" onclick="confirmarVentaMostrador()" style="width:100%"><i class="fa-solid fa-circle-check"></i> Cobrar</button>
@@ -394,6 +425,48 @@
 
     // ── VENTA PRESENCIAL EN CAJA (Público General o cliente registrado) ──
     let mostradorCart = {}; // carrito local de la sesión actual
+    let mostradorDescuentoAplicado = false;
+    let mostradorCupon = null;
+
+    async function aplicarCuponMostrador() {
+      const input = document.getElementById('mostradorCupon');
+      const estado = document.getElementById('mostradorCuponEstado');
+      const codigo = input?.value.trim();
+      if (!codigo) {
+        if (estado) { estado.textContent = 'Ingresa un código.'; estado.style.color = '#C0392B'; }
+        return;
+      }
+      try {
+        const data = await apiAuthFetch(`/api/descuentos/validar?codigo=${encodeURIComponent(codigo)}`);
+        if (data.success && data.valido) {
+          mostradorCupon = data.descuento;
+          if (estado) { estado.textContent = `Cupón ${data.descuento.codigo} aplicado (${Number(data.descuento.porcentaje).toFixed(0)}%).`; estado.style.color = '#1e8449'; }
+        } else {
+          mostradorCupon = null;
+          if (estado) { estado.textContent = data.message || 'Código no válido.'; estado.style.color = '#C0392B'; }
+        }
+      } catch (err) {
+        mostradorCupon = null;
+        if (estado) { estado.textContent = 'No se pudo validar el cupón.'; estado.style.color = '#C0392B'; }
+      }
+      renderMostradorItems();
+    }
+
+    async function actualizarDescuentoMostrador() {
+      const clienteId = document.getElementById('mostradorCliente').value;
+      if (!clienteId) {
+        mostradorDescuentoAplicado = false;
+        renderMostradorItems();
+        return;
+      }
+      try {
+        const data = await apiAuthFetch(`/api/pedidos/descuento-primera-compra?cliente_id=${encodeURIComponent(clienteId)}`);
+        mostradorDescuentoAplicado = !!(data.success && data.descuento_disponible);
+      } catch (err) {
+        mostradorDescuentoAplicado = false;
+      }
+      renderMostradorItems();
+    }
 
     function apiToken() {
       return localStorage.getItem('lp_token') || '';
@@ -409,11 +482,16 @@
       return res.json();
     }
 
-    function abrirModalMostrador() {
+    async function abrirModalMostrador() {
       document.getElementById('modalMostrador').style.display = 'flex';
+      mostradorCupon = null;
+      const cuponInput = document.getElementById('mostradorCupon');
+      const cuponEstado = document.getElementById('mostradorCuponEstado');
+      if (cuponInput) cuponInput.value = '';
+      if (cuponEstado) cuponEstado.textContent = '';
       cargarProductosMostrador();
-      cargarClientesMostrador();
-      renderMostradorItems();
+      await cargarClientesMostrador();
+      await actualizarDescuentoMostrador();
     }
 
     function cerrarModalMostrador() {
@@ -507,8 +585,14 @@
         }).join('');
       }
 
-      const total = ids.reduce((acc, id) => acc + mostradorCart[id].precio * mostradorCart[id].cantidad, 0);
-      document.getElementById('mostradorTotal').textContent = `Bs. ${total.toFixed(2)}`;
+      const subtotal = ids.reduce((acc, id) => acc + mostradorCart[id].precio * mostradorCart[id].cantidad, 0);
+      const descuentoPrimera = mostradorDescuentoAplicado ? Math.round(subtotal * 0.10 * 100) / 100 : 0;
+      const descuentoCupon = mostradorCupon ? Math.round(Math.max(0, subtotal - descuentoPrimera) * Number(mostradorCupon.porcentaje) / 100 * 100) / 100 : 0;
+      const descuento = descuentoPrimera + descuentoCupon;
+      document.getElementById('mostradorTotal').textContent = `Bs. ${(subtotal - descuento).toFixed(2)}`;
+      const descLabel = document.getElementById('mostradorDescuento');
+      descLabel.style.display = descuento > 0 ? 'inline' : 'none';
+      descLabel.textContent = descuento > 0 ? `(-Bs. ${descuento.toFixed(2)} descuento)` : '';
     }
 
     function confirmarVentaMostrador() {
@@ -518,7 +602,11 @@
         return;
       }
 
-      const total = ids.reduce((acc, id) => acc + mostradorCart[id].precio * mostradorCart[id].cantidad, 0);
+      const subtotal = ids.reduce((acc, id) => acc + mostradorCart[id].precio * mostradorCart[id].cantidad, 0);
+      const descuentoPrimera = mostradorDescuentoAplicado ? Math.round(subtotal * 0.10 * 100) / 100 : 0;
+      const descuentoCupon = mostradorCupon ? Math.round(Math.max(0, subtotal - descuentoPrimera) * Number(mostradorCupon.porcentaje) / 100 * 100) / 100 : 0;
+      const descuento = descuentoPrimera + descuentoCupon;
+      const total = subtotal - descuento;
       const clienteSel = document.getElementById('mostradorCliente');
       const clienteNombre = clienteSel.selectedOptions[0]?.textContent || 'Público General';
       const metodoPago = document.getElementById('mostradorPago').value;
@@ -542,6 +630,7 @@
               <thead><tr><th style="text-align:left;border-bottom:1px solid #eee">Producto</th><th style="border-bottom:1px solid #eee">Cant.</th><th style="text-align:right;border-bottom:1px solid #eee">Subtotal</th></tr></thead>
               <tbody>${itemsPreview}</tbody>
             </table>
+            ${descuento > 0 ? `<p style="margin:0.5rem 0 0;font-size:0.85rem;color:var(--color-success)">Descuento primera compra (10%): -Bs. ${descuento.toFixed(2)}</p>` : ''}
             <p style="margin:0.75rem 0 0;font-size:1rem;font-weight:800;color:var(--color-primary)">Total: Bs. ${total.toFixed(2)}</p>
           </div>`,
         showCancelButton: true,
@@ -559,7 +648,8 @@
           items: ids.map(id => ({ producto_id: Number(id), cantidad: mostradorCart[id].cantidad })),
           cliente_id: clienteSel.value || null,
           metodo_pago: metodoPago,
-          notas: notas || undefined
+          notas: notas || undefined,
+          codigo_descuento: mostradorCupon ? mostradorCupon.codigo : null
         };
 
         try {
@@ -571,6 +661,12 @@
 
           // Cobro exitoso: limpiar carrito y recargar pedidos
           mostradorCart = {};
+          mostradorDescuentoAplicado = false;
+          mostradorCupon = null;
+          const cuponInput = document.getElementById('mostradorCupon');
+          const cuponEstado = document.getElementById('mostradorCuponEstado');
+          if (cuponInput) cuponInput.value = '';
+          if (cuponEstado) cuponEstado.textContent = '';
           renderMostradorItems();
           cerrarModalMostrador();
           document.getElementById('mostradorNotas').value = '';
@@ -596,6 +692,7 @@
           }
 
           // Ticket de compra simulado
+          const empleado = JSON.parse(localStorage.getItem('lp_user') || '{}');
           const ahora = new Date(p.fecha_pedido || Date.now());
           const fechaStr = ahora.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' ' + ahora.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
           const filas = (p.detalles || []).map(d => `
@@ -612,12 +709,15 @@
                   <div>Pedido: <strong>#${p.id}</strong></div>
                   <div>Fecha: ${fechaStr}</div>
                   <div>Cliente: <strong>${p.cliente?.nombre || 'Público'} ${p.cliente?.apellido || 'General'}</strong></div>
+                  <div>Atendido por: <strong>${empleado.nombre || ''} ${empleado.apellido || ''}</strong></div>
                   <div>Pago: ${p.metodo_pago}</div>
                 </div>
                 <div style="border-top:1px dashed #bbb;border-bottom:1px dashed #bbb;margin-top:0.4rem;padding:0.4rem 0">
                   <table style="width:100%;border-collapse:collapse">${filas}</table>
                 </div>
                 <div style="padding-top:0.4rem;font-size:0.85rem">
+                  ${parseFloat(p.descuento || 0) > 0 ? `<div style="display:flex;justify-content:space-between;color:#1e8449;font-size:0.78rem"><span>Descuento 1ra compra</span><span>-Bs. ${(parseFloat(p.descuento) - parseFloat(p.descuento_cupon || 0)).toFixed(2)}</span></div>` : ''}
+                  ${parseFloat(p.descuento_cupon || 0) > 0 ? `<div style="display:flex;justify-content:space-between;color:#1e8449;font-size:0.78rem"><span>Cupón ${p.codigo_descuento || ''}</span><span>-Bs. ${parseFloat(p.descuento_cupon).toFixed(2)}</span></div>` : ''}
                   <div style="display:flex;justify-content:space-between;font-weight:800;font-size:1rem"><span>TOTAL</span><span>Bs. ${parseFloat(p.total).toFixed(2)}</span></div>
                   <div style="text-align:center;margin-top:0.5rem;font-size:0.72rem;color:#888">¡Gracias por su compra! 🌟</div>
                 </div>
@@ -638,6 +738,8 @@
     window.agregarItemMostrador  = agregarItemMostrador;
     window.cambiarCantidadMostrador = cambiarCantidadMostrador;
     window.quitarItemMostrador   = quitarItemMostrador;
+    window.actualizarDescuentoMostrador = actualizarDescuentoMostrador;
+    window.aplicarCuponMostrador = aplicarCuponMostrador;
 
     document.addEventListener('DOMContentLoaded', () => {
       window.lpDashboard.initEmpleadoDashboard();

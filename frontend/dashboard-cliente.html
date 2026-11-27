@@ -327,7 +327,7 @@
             <h2 style="font-family:var(--font-heading);font-size:1.6rem;color:white;margin-bottom:0.4rem">¡Hola, <span id="welcomeName">Cliente</span>! 🎉</h2>
             <p style="color:rgba(255,255,255,0.75);font-size:0.875rem;margin-bottom:1rem">Descubre nuestros productos artesanales y haz tu pedido.</p>
             <div style="display:inline-flex;align-items:center;gap:0.5rem;background:rgba(255,255,255,0.15);border-radius:var(--radius-full);padding:0.4rem 1rem;font-size:0.8rem;color:white;border:1px solid rgba(255,255,255,0.2)">
-              <i class="fa-solid fa-gift"></i> 10% de descuento en tu primer pedido — código: <strong>BIENVENIDO10</strong>
+              <i class="fa-solid fa-gift"></i> 10% de descuento en tu primer pedido — se aplica automáticamente
             </div>
           </div>
 
@@ -385,7 +385,7 @@
           <div style="background:var(--color-warm-100);border-radius:var(--radius-md);padding:1rem 1.25rem;border:1px solid rgba(196,154,74,0.25);display:flex;align-items:center;gap:0.75rem;margin-top:1.5rem">
             <i class="fa-solid fa-gift" style="font-size:1.25rem;color:var(--color-secondary)"></i>
             <span style="font-size:0.875rem;color:var(--color-gray-700)">
-              Tu primer pedido incluye <strong>10% de descuento</strong>. Usa el código <strong>BIENVENIDO10</strong> al momento de pagar.
+              Tu primer pedido incluye <strong>10% de descuento</strong>, aplicado automáticamente al confirmar.
             </span>
           </div>
         </div>
@@ -940,6 +940,14 @@
           <span>Subtotal Parcial</span>
           <span id="cartSubtotal2">Bs. 0.00</span>
         </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;font-size:0.85rem;color:var(--color-success)">
+          <span>Descuento primera compra</span>
+          <span id="cartDescuento2">Bs. 0.00</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;font-size:0.85rem;color:var(--color-success)">
+          <span>Cupón de descuento</span>
+          <span id="cartCupon2">Bs. 0.00</span>
+        </div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;font-size:0.85rem;color:var(--color-gray-500)">
           <span>Costo de Envío</span>
           <span id="cartShipping">Bs. 0.00</span>
@@ -1014,6 +1022,15 @@
           </p>
         </div>
         
+        <div style="margin-bottom:1.25rem">
+          <label for="codigoCupon" style="font-size:0.75rem;font-weight:600;color:var(--color-gray-500);text-transform:uppercase;margin-bottom:0.35rem;display:block">Código de descuento (Opcional)</label>
+          <div style="display:flex;gap:0.5rem">
+            <input type="text" id="codigoCupon" class="form-input" style="flex:1;font-size:0.82rem;padding:0.6rem;text-transform:uppercase" placeholder="Ej: PAN20" />
+            <button type="button" class="btn btn-outline btn-sm" onclick="aplicarCupon()">Aplicar</button>
+          </div>
+          <span id="cuponEstado" style="font-size:0.75rem;color:var(--color-gray-500);display:block;margin-top:0.35rem"></span>
+        </div>
+
         <div style="margin-bottom:1.25rem">
           <label for="notasPedido" style="font-size:0.75rem;font-weight:600;color:var(--color-gray-500);text-transform:uppercase;margin-bottom:0.35rem;display:block">Notas para el pedido (Opcional)</label>
           <textarea id="notasPedido" class="form-input" style="height:60px;resize:none;font-size:0.82rem;padding:0.6rem" placeholder="Ej: Traer cambio, enviar ticket..."></textarea>

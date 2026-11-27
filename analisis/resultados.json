@@ -1,0 +1,1066 @@
+{
+  "resumen": {
+    "desde": "2026-08-04",
+    "hasta": "2026-11-22",
+    "dias": 111,
+    "pedidos": 2336,
+    "ventas": 2059,
+    "ingresos": 57918.78,
+    "ticket_promedio": 28.13,
+    "descuento_total": 50.97
+  },
+  "precision": {
+    "mae": 1.076,
+    "rmse": 1.579,
+    "dias_evaluados": 80
+  },
+  "reposicion": [
+    {
+      "producto": "Pan Especial",
+      "stock": 4,
+      "demanda_diaria": 4.43,
+      "cobertura_dias": 0.9,
+      "estado": "crítico",
+      "sugerencia": 63
+    },
+    {
+      "producto": "Cheesecake",
+      "stock": 3,
+      "demanda_diaria": 2.43,
+      "cobertura_dias": 1.2,
+      "estado": "crítico",
+      "sugerencia": 34
+    },
+    {
+      "producto": "Croissant",
+      "stock": 6,
+      "demanda_diaria": 2.43,
+      "cobertura_dias": 2.5,
+      "estado": "crítico",
+      "sugerencia": 31
+    },
+    {
+      "producto": "queque de chocolate con chispas",
+      "stock": 8,
+      "demanda_diaria": 3.0,
+      "cobertura_dias": 2.7,
+      "estado": "crítico",
+      "sugerencia": 37
+    },
+    {
+      "producto": "Pan Artesanal",
+      "stock": 18,
+      "demanda_diaria": 3.57,
+      "cobertura_dias": 5.0,
+      "estado": "crítico",
+      "sugerencia": 36
+    },
+    {
+      "producto": "Espiral de Canela",
+      "stock": 18,
+      "demanda_diaria": 2.86,
+      "cobertura_dias": 6.3,
+      "estado": "crítico",
+      "sugerencia": 25
+    },
+    {
+      "producto": "brownie de chocolate",
+      "stock": 13,
+      "demanda_diaria": 2.0,
+      "cobertura_dias": 6.5,
+      "estado": "crítico",
+      "sugerencia": 17
+    },
+    {
+      "producto": "Donas Glaseadas",
+      "stock": 22,
+      "demanda_diaria": 3.29,
+      "cobertura_dias": 6.7,
+      "estado": "crítico",
+      "sugerencia": 28
+    },
+    {
+      "producto": "Pan Dulce",
+      "stock": 39,
+      "demanda_diaria": 5.43,
+      "cobertura_dias": 7.2,
+      "estado": "alto",
+      "sugerencia": 43
+    },
+    {
+      "producto": "Cupcakes",
+      "stock": 24,
+      "demanda_diaria": 2.71,
+      "cobertura_dias": 8.8,
+      "estado": "alto",
+      "sugerencia": 17
+    },
+    {
+      "producto": "torta de moka",
+      "stock": 10,
+      "demanda_diaria": 0.86,
+      "cobertura_dias": 11.7,
+      "estado": "alto",
+      "sugerencia": 3
+    },
+    {
+      "producto": "Pan Panchito",
+      "stock": 36,
+      "demanda_diaria": 3.0,
+      "cobertura_dias": 12.0,
+      "estado": "alto",
+      "sugerencia": 9
+    },
+    {
+      "producto": "Pan de Leche",
+      "stock": 58,
+      "demanda_diaria": 4.29,
+      "cobertura_dias": 13.5,
+      "estado": "alto",
+      "sugerencia": 7
+    },
+    {
+      "producto": "Torta de Chocolate",
+      "stock": 9,
+      "demanda_diaria": 0.57,
+      "cobertura_dias": 15.8,
+      "estado": "normal",
+      "sugerencia": 0
+    },
+    {
+      "producto": "Pan Harina",
+      "stock": 50,
+      "demanda_diaria": 3.0,
+      "cobertura_dias": 16.7,
+      "estado": "normal",
+      "sugerencia": 0
+    },
+    {
+      "producto": "Pan Miga",
+      "stock": 46,
+      "demanda_diaria": 2.43,
+      "cobertura_dias": 18.9,
+      "estado": "normal",
+      "sugerencia": 0
+    },
+    {
+      "producto": "Sobadito",
+      "stock": 47,
+      "demanda_diaria": 2.14,
+      "cobertura_dias": 21.9,
+      "estado": "normal",
+      "sugerencia": 0
+    },
+    {
+      "producto": "Cuerno Harina",
+      "stock": 63,
+      "demanda_diaria": 2.57,
+      "cobertura_dias": 24.5,
+      "estado": "normal",
+      "sugerencia": 0
+    },
+    {
+      "producto": "Cuerno Negro",
+      "stock": 66,
+      "demanda_diaria": 1.14,
+      "cobertura_dias": 57.8,
+      "estado": "normal",
+      "sugerencia": 0
+    }
+  ],
+  "pronostico": [
+    {
+      "producto": "Pan Dulce",
+      "fecha": "2026-11-23",
+      "dia": "Lunes",
+      "cantidad": 4
+    },
+    {
+      "producto": "Pan Especial",
+      "fecha": "2026-11-23",
+      "dia": "Lunes",
+      "cantidad": 5
+    },
+    {
+      "producto": "Cuerno Negro",
+      "fecha": "2026-11-23",
+      "dia": "Lunes",
+      "cantidad": 3
+    },
+    {
+      "producto": "Cuerno Harina",
+      "fecha": "2026-11-23",
+      "dia": "Lunes",
+      "cantidad": 3
+    },
+    {
+      "producto": "Cupcakes",
+      "fecha": "2026-11-23",
+      "dia": "Lunes",
+      "cantidad": 1
+    },
+    {
+      "producto": "Donas Glaseadas",
+      "fecha": "2026-11-23",
+      "dia": "Lunes",
+      "cantidad": 1
+    },
+    {
+      "producto": "Pan Artesanal",
+      "fecha": "2026-11-23",
+      "dia": "Lunes",
+      "cantidad": 2
+    },
+    {
+      "producto": "Pan Panchito",
+      "fecha": "2026-11-23",
+      "dia": "Lunes",
+      "cantidad": 5
+    },
+    {
+      "producto": "Pan Harina",
+      "fecha": "2026-11-23",
+      "dia": "Lunes",
+      "cantidad": 1
+    },
+    {
+      "producto": "brownie de chocolate",
+      "fecha": "2026-11-23",
+      "dia": "Lunes",
+      "cantidad": 3
+    },
+    {
+      "producto": "queque de chocolate con chispas",
+      "fecha": "2026-11-23",
+      "dia": "Lunes",
+      "cantidad": 2
+    },
+    {
+      "producto": "torta de moka",
+      "fecha": "2026-11-23",
+      "dia": "Lunes",
+      "cantidad": 1
+    },
+    {
+      "producto": "Sobadito",
+      "fecha": "2026-11-23",
+      "dia": "Lunes",
+      "cantidad": 3
+    },
+    {
+      "producto": "Espiral de Canela",
+      "fecha": "2026-11-23",
+      "dia": "Lunes",
+      "cantidad": 3
+    },
+    {
+      "producto": "Pan de Leche",
+      "fecha": "2026-11-23",
+      "dia": "Lunes",
+      "cantidad": 5
+    },
+    {
+      "producto": "Torta de Chocolate",
+      "fecha": "2026-11-23",
+      "dia": "Lunes",
+      "cantidad": 1
+    },
+    {
+      "producto": "Croissant",
+      "fecha": "2026-11-23",
+      "dia": "Lunes",
+      "cantidad": 3
+    },
+    {
+      "producto": "Cheesecake",
+      "fecha": "2026-11-23",
+      "dia": "Lunes",
+      "cantidad": 1
+    },
+    {
+      "producto": "Pan Miga",
+      "fecha": "2026-11-23",
+      "dia": "Lunes",
+      "cantidad": 5
+    },
+    {
+      "producto": "Pan Dulce",
+      "fecha": "2026-11-24",
+      "dia": "Martes",
+      "cantidad": 4
+    },
+    {
+      "producto": "Pan Especial",
+      "fecha": "2026-11-24",
+      "dia": "Martes",
+      "cantidad": 4
+    },
+    {
+      "producto": "Cuerno Negro",
+      "fecha": "2026-11-24",
+      "dia": "Martes",
+      "cantidad": 3
+    },
+    {
+      "producto": "Cuerno Harina",
+      "fecha": "2026-11-24",
+      "dia": "Martes",
+      "cantidad": 3
+    },
+    {
+      "producto": "Cupcakes",
+      "fecha": "2026-11-24",
+      "dia": "Martes",
+      "cantidad": 1
+    },
+    {
+      "producto": "Donas Glaseadas",
+      "fecha": "2026-11-24",
+      "dia": "Martes",
+      "cantidad": 2
+    },
+    {
+      "producto": "Pan Artesanal",
+      "fecha": "2026-11-24",
+      "dia": "Martes",
+      "cantidad": 2
+    },
+    {
+      "producto": "Pan Panchito",
+      "fecha": "2026-11-24",
+      "dia": "Martes",
+      "cantidad": 4
+    },
+    {
+      "producto": "Pan Harina",
+      "fecha": "2026-11-24",
+      "dia": "Martes",
+      "cantidad": 1
+    },
+    {
+      "producto": "brownie de chocolate",
+      "fecha": "2026-11-24",
+      "dia": "Martes",
+      "cantidad": 3
+    },
+    {
+      "producto": "queque de chocolate con chispas",
+      "fecha": "2026-11-24",
+      "dia": "Martes",
+      "cantidad": 2
+    },
+    {
+      "producto": "torta de moka",
+      "fecha": "2026-11-24",
+      "dia": "Martes",
+      "cantidad": 1
+    },
+    {
+      "producto": "Sobadito",
+      "fecha": "2026-11-24",
+      "dia": "Martes",
+      "cantidad": 3
+    },
+    {
+      "producto": "Espiral de Canela",
+      "fecha": "2026-11-24",
+      "dia": "Martes",
+      "cantidad": 2
+    },
+    {
+      "producto": "Pan de Leche",
+      "fecha": "2026-11-24",
+      "dia": "Martes",
+      "cantidad": 4
+    },
+    {
+      "producto": "Torta de Chocolate",
+      "fecha": "2026-11-24",
+      "dia": "Martes",
+      "cantidad": 1
+    },
+    {
+      "producto": "Croissant",
+      "fecha": "2026-11-24",
+      "dia": "Martes",
+      "cantidad": 3
+    },
+    {
+      "producto": "Cheesecake",
+      "fecha": "2026-11-24",
+      "dia": "Martes",
+      "cantidad": 1
+    },
+    {
+      "producto": "Pan Miga",
+      "fecha": "2026-11-24",
+      "dia": "Martes",
+      "cantidad": 4
+    },
+    {
+      "producto": "Pan Dulce",
+      "fecha": "2026-11-25",
+      "dia": "Miércoles",
+      "cantidad": 5
+    },
+    {
+      "producto": "Pan Especial",
+      "fecha": "2026-11-25",
+      "dia": "Miércoles",
+      "cantidad": 3
+    },
+    {
+      "producto": "Cuerno Negro",
+      "fecha": "2026-11-25",
+      "dia": "Miércoles",
+      "cantidad": 3
+    },
+    {
+      "producto": "Cuerno Harina",
+      "fecha": "2026-11-25",
+      "dia": "Miércoles",
+      "cantidad": 3
+    },
+    {
+      "producto": "Cupcakes",
+      "fecha": "2026-11-25",
+      "dia": "Miércoles",
+      "cantidad": 1
+    },
+    {
+      "producto": "Donas Glaseadas",
+      "fecha": "2026-11-25",
+      "dia": "Miércoles",
+      "cantidad": 2
+    },
+    {
+      "producto": "Pan Artesanal",
+      "fecha": "2026-11-25",
+      "dia": "Miércoles",
+      "cantidad": 2
+    },
+    {
+      "producto": "Pan Panchito",
+      "fecha": "2026-11-25",
+      "dia": "Miércoles",
+      "cantidad": 3
+    },
+    {
+      "producto": "Pan Harina",
+      "fecha": "2026-11-25",
+      "dia": "Miércoles",
+      "cantidad": 1
+    },
+    {
+      "producto": "brownie de chocolate",
+      "fecha": "2026-11-25",
+      "dia": "Miércoles",
+      "cantidad": 2
+    },
+    {
+      "producto": "queque de chocolate con chispas",
+      "fecha": "2026-11-25",
+      "dia": "Miércoles",
+      "cantidad": 2
+    },
+    {
+      "producto": "torta de moka",
+      "fecha": "2026-11-25",
+      "dia": "Miércoles",
+      "cantidad": 1
+    },
+    {
+      "producto": "Sobadito",
+      "fecha": "2026-11-25",
+      "dia": "Miércoles",
+      "cantidad": 2
+    },
+    {
+      "producto": "Espiral de Canela",
+      "fecha": "2026-11-25",
+      "dia": "Miércoles",
+      "cantidad": 2
+    },
+    {
+      "producto": "Pan de Leche",
+      "fecha": "2026-11-25",
+      "dia": "Miércoles",
+      "cantidad": 3
+    },
+    {
+      "producto": "Torta de Chocolate",
+      "fecha": "2026-11-25",
+      "dia": "Miércoles",
+      "cantidad": 1
+    },
+    {
+      "producto": "Croissant",
+      "fecha": "2026-11-25",
+      "dia": "Miércoles",
+      "cantidad": 2
+    },
+    {
+      "producto": "Cheesecake",
+      "fecha": "2026-11-25",
+      "dia": "Miércoles",
+      "cantidad": 1
+    },
+    {
+      "producto": "Pan Miga",
+      "fecha": "2026-11-25",
+      "dia": "Miércoles",
+      "cantidad": 3
+    },
+    {
+      "producto": "Pan Dulce",
+      "fecha": "2026-11-26",
+      "dia": "Jueves",
+      "cantidad": 5
+    },
+    {
+      "producto": "Pan Especial",
+      "fecha": "2026-11-26",
+      "dia": "Jueves",
+      "cantidad": 5
+    },
+    {
+      "producto": "Cuerno Negro",
+      "fecha": "2026-11-26",
+      "dia": "Jueves",
+      "cantidad": 3
+    },
+    {
+      "producto": "Cuerno Harina",
+      "fecha": "2026-11-26",
+      "dia": "Jueves",
+      "cantidad": 3
+    },
+    {
+      "producto": "Cupcakes",
+      "fecha": "2026-11-26",
+      "dia": "Jueves",
+      "cantidad": 3
+    },
+    {
+      "producto": "Donas Glaseadas",
+      "fecha": "2026-11-26",
+      "dia": "Jueves",
+      "cantidad": 5
+    },
+    {
+      "producto": "Pan Artesanal",
+      "fecha": "2026-11-26",
+      "dia": "Jueves",
+      "cantidad": 2
+    },
+    {
+      "producto": "Pan Panchito",
+      "fecha": "2026-11-26",
+      "dia": "Jueves",
+      "cantidad": 5
+    },
+    {
+      "producto": "Pan Harina",
+      "fecha": "2026-11-26",
+      "dia": "Jueves",
+      "cantidad": 1
+    },
+    {
+      "producto": "brownie de chocolate",
+      "fecha": "2026-11-26",
+      "dia": "Jueves",
+      "cantidad": 4
+    },
+    {
+      "producto": "queque de chocolate con chispas",
+      "fecha": "2026-11-26",
+      "dia": "Jueves",
+      "cantidad": 3
+    },
+    {
+      "producto": "torta de moka",
+      "fecha": "2026-11-26",
+      "dia": "Jueves",
+      "cantidad": 1
+    },
+    {
+      "producto": "Sobadito",
+      "fecha": "2026-11-26",
+      "dia": "Jueves",
+      "cantidad": 2
+    },
+    {
+      "producto": "Espiral de Canela",
+      "fecha": "2026-11-26",
+      "dia": "Jueves",
+      "cantidad": 3
+    },
+    {
+      "producto": "Pan de Leche",
+      "fecha": "2026-11-26",
+      "dia": "Jueves",
+      "cantidad": 5
+    },
+    {
+      "producto": "Torta de Chocolate",
+      "fecha": "2026-11-26",
+      "dia": "Jueves",
+      "cantidad": 1
+    },
+    {
+      "producto": "Croissant",
+      "fecha": "2026-11-26",
+      "dia": "Jueves",
+      "cantidad": 2
+    },
+    {
+      "producto": "Cheesecake",
+      "fecha": "2026-11-26",
+      "dia": "Jueves",
+      "cantidad": 2
+    },
+    {
+      "producto": "Pan Miga",
+      "fecha": "2026-11-26",
+      "dia": "Jueves",
+      "cantidad": 5
+    },
+    {
+      "producto": "Pan Dulce",
+      "fecha": "2026-11-27",
+      "dia": "Viernes",
+      "cantidad": 5
+    },
+    {
+      "producto": "Pan Especial",
+      "fecha": "2026-11-27",
+      "dia": "Viernes",
+      "cantidad": 6
+    },
+    {
+      "producto": "Cuerno Negro",
+      "fecha": "2026-11-27",
+      "dia": "Viernes",
+      "cantidad": 3
+    },
+    {
+      "producto": "Cuerno Harina",
+      "fecha": "2026-11-27",
+      "dia": "Viernes",
+      "cantidad": 3
+    },
+    {
+      "producto": "Cupcakes",
+      "fecha": "2026-11-27",
+      "dia": "Viernes",
+      "cantidad": 2
+    },
+    {
+      "producto": "Donas Glaseadas",
+      "fecha": "2026-11-27",
+      "dia": "Viernes",
+      "cantidad": 4
+    },
+    {
+      "producto": "Pan Artesanal",
+      "fecha": "2026-11-27",
+      "dia": "Viernes",
+      "cantidad": 5
+    },
+    {
+      "producto": "Pan Panchito",
+      "fecha": "2026-11-27",
+      "dia": "Viernes",
+      "cantidad": 6
+    },
+    {
+      "producto": "Pan Harina",
+      "fecha": "2026-11-27",
+      "dia": "Viernes",
+      "cantidad": 2
+    },
+    {
+      "producto": "brownie de chocolate",
+      "fecha": "2026-11-27",
+      "dia": "Viernes",
+      "cantidad": 2
+    },
+    {
+      "producto": "queque de chocolate con chispas",
+      "fecha": "2026-11-27",
+      "dia": "Viernes",
+      "cantidad": 3
+    },
+    {
+      "producto": "torta de moka",
+      "fecha": "2026-11-27",
+      "dia": "Viernes",
+      "cantidad": 1
+    },
+    {
+      "producto": "Sobadito",
+      "fecha": "2026-11-27",
+      "dia": "Viernes",
+      "cantidad": 4
+    },
+    {
+      "producto": "Espiral de Canela",
+      "fecha": "2026-11-27",
+      "dia": "Viernes",
+      "cantidad": 4
+    },
+    {
+      "producto": "Pan de Leche",
+      "fecha": "2026-11-27",
+      "dia": "Viernes",
+      "cantidad": 6
+    },
+    {
+      "producto": "Torta de Chocolate",
+      "fecha": "2026-11-27",
+      "dia": "Viernes",
+      "cantidad": 1
+    },
+    {
+      "producto": "Croissant",
+      "fecha": "2026-11-27",
+      "dia": "Viernes",
+      "cantidad": 3
+    },
+    {
+      "producto": "Cheesecake",
+      "fecha": "2026-11-27",
+      "dia": "Viernes",
+      "cantidad": 3
+    },
+    {
+      "producto": "Pan Miga",
+      "fecha": "2026-11-27",
+      "dia": "Viernes",
+      "cantidad": 6
+    },
+    {
+      "producto": "Pan Dulce",
+      "fecha": "2026-11-28",
+      "dia": "Sábado",
+      "cantidad": 5
+    },
+    {
+      "producto": "Pan Especial",
+      "fecha": "2026-11-28",
+      "dia": "Sábado",
+      "cantidad": 6
+    },
+    {
+      "producto": "Cuerno Negro",
+      "fecha": "2026-11-28",
+      "dia": "Sábado",
+      "cantidad": 4
+    },
+    {
+      "producto": "Cuerno Harina",
+      "fecha": "2026-11-28",
+      "dia": "Sábado",
+      "cantidad": 4
+    },
+    {
+      "producto": "Cupcakes",
+      "fecha": "2026-11-28",
+      "dia": "Sábado",
+      "cantidad": 3
+    },
+    {
+      "producto": "Donas Glaseadas",
+      "fecha": "2026-11-28",
+      "dia": "Sábado",
+      "cantidad": 4
+    },
+    {
+      "producto": "Pan Artesanal",
+      "fecha": "2026-11-28",
+      "dia": "Sábado",
+      "cantidad": 5
+    },
+    {
+      "producto": "Pan Panchito",
+      "fecha": "2026-11-28",
+      "dia": "Sábado",
+      "cantidad": 6
+    },
+    {
+      "producto": "Pan Harina",
+      "fecha": "2026-11-28",
+      "dia": "Sábado",
+      "cantidad": 4
+    },
+    {
+      "producto": "brownie de chocolate",
+      "fecha": "2026-11-28",
+      "dia": "Sábado",
+      "cantidad": 2
+    },
+    {
+      "producto": "queque de chocolate con chispas",
+      "fecha": "2026-11-28",
+      "dia": "Sábado",
+      "cantidad": 3
+    },
+    {
+      "producto": "torta de moka",
+      "fecha": "2026-11-28",
+      "dia": "Sábado",
+      "cantidad": 1
+    },
+    {
+      "producto": "Sobadito",
+      "fecha": "2026-11-28",
+      "dia": "Sábado",
+      "cantidad": 4
+    },
+    {
+      "producto": "Espiral de Canela",
+      "fecha": "2026-11-28",
+      "dia": "Sábado",
+      "cantidad": 3
+    },
+    {
+      "producto": "Pan de Leche",
+      "fecha": "2026-11-28",
+      "dia": "Sábado",
+      "cantidad": 6
+    },
+    {
+      "producto": "Torta de Chocolate",
+      "fecha": "2026-11-28",
+      "dia": "Sábado",
+      "cantidad": 2
+    },
+    {
+      "producto": "Croissant",
+      "fecha": "2026-11-28",
+      "dia": "Sábado",
+      "cantidad": 4
+    },
+    {
+      "producto": "Cheesecake",
+      "fecha": "2026-11-28",
+      "dia": "Sábado",
+      "cantidad": 2
+    },
+    {
+      "producto": "Pan Miga",
+      "fecha": "2026-11-28",
+      "dia": "Sábado",
+      "cantidad": 6
+    },
+    {
+      "producto": "Pan Dulce",
+      "fecha": "2026-11-29",
+      "dia": "Domingo",
+      "cantidad": 5
+    },
+    {
+      "producto": "Pan Especial",
+      "fecha": "2026-11-29",
+      "dia": "Domingo",
+      "cantidad": 4
+    },
+    {
+      "producto": "Cuerno Negro",
+      "fecha": "2026-11-29",
+      "dia": "Domingo",
+      "cantidad": 3
+    },
+    {
+      "producto": "Cuerno Harina",
+      "fecha": "2026-11-29",
+      "dia": "Domingo",
+      "cantidad": 3
+    },
+    {
+      "producto": "Cupcakes",
+      "fecha": "2026-11-29",
+      "dia": "Domingo",
+      "cantidad": 2
+    },
+    {
+      "producto": "Donas Glaseadas",
+      "fecha": "2026-11-29",
+      "dia": "Domingo",
+      "cantidad": 4
+    },
+    {
+      "producto": "Pan Artesanal",
+      "fecha": "2026-11-29",
+      "dia": "Domingo",
+      "cantidad": 3
+    },
+    {
+      "producto": "Pan Panchito",
+      "fecha": "2026-11-29",
+      "dia": "Domingo",
+      "cantidad": 4
+    },
+    {
+      "producto": "Pan Harina",
+      "fecha": "2026-11-29",
+      "dia": "Domingo",
+      "cantidad": 2
+    },
+    {
+      "producto": "brownie de chocolate",
+      "fecha": "2026-11-29",
+      "dia": "Domingo",
+      "cantidad": 2
+    },
+    {
+      "producto": "queque de chocolate con chispas",
+      "fecha": "2026-11-29",
+      "dia": "Domingo",
+      "cantidad": 4
+    },
+    {
+      "producto": "torta de moka",
+      "fecha": "2026-11-29",
+      "dia": "Domingo",
+      "cantidad": 1
+    },
+    {
+      "producto": "Sobadito",
+      "fecha": "2026-11-29",
+      "dia": "Domingo",
+      "cantidad": 3
+    },
+    {
+      "producto": "Espiral de Canela",
+      "fecha": "2026-11-29",
+      "dia": "Domingo",
+      "cantidad": 3
+    },
+    {
+      "producto": "Pan de Leche",
+      "fecha": "2026-11-29",
+      "dia": "Domingo",
+      "cantidad": 4
+    },
+    {
+      "producto": "Torta de Chocolate",
+      "fecha": "2026-11-29",
+      "dia": "Domingo",
+      "cantidad": 1
+    },
+    {
+      "producto": "Croissant",
+      "fecha": "2026-11-29",
+      "dia": "Domingo",
+      "cantidad": 3
+    },
+    {
+      "producto": "Cheesecake",
+      "fecha": "2026-11-29",
+      "dia": "Domingo",
+      "cantidad": 3
+    },
+    {
+      "producto": "Pan Miga",
+      "fecha": "2026-11-29",
+      "dia": "Domingo",
+      "cantidad": 4
+    }
+  ],
+  "horas_pico": [
+    {
+      "dia": "Domingo",
+      "hora": "08:00",
+      "pedidos": 62
+    },
+    {
+      "dia": "Sábado",
+      "hora": "18:00",
+      "pedidos": 61
+    },
+    {
+      "dia": "Sábado",
+      "hora": "08:00",
+      "pedidos": 60
+    },
+    {
+      "dia": "Viernes",
+      "hora": "18:00",
+      "pedidos": 57
+    },
+    {
+      "dia": "Viernes",
+      "hora": "08:00",
+      "pedidos": 53
+    },
+    {
+      "dia": "Sábado",
+      "hora": "07:00",
+      "pedidos": 52
+    },
+    {
+      "dia": "Domingo",
+      "hora": "18:00",
+      "pedidos": 47
+    },
+    {
+      "dia": "Lunes",
+      "hora": "08:00",
+      "pedidos": 47
+    },
+    {
+      "dia": "Jueves",
+      "hora": "08:00",
+      "pedidos": 44
+    },
+    {
+      "dia": "Miércoles",
+      "hora": "08:00",
+      "pedidos": 44
+    },
+    {
+      "dia": "Miércoles",
+      "hora": "18:00",
+      "pedidos": 42
+    },
+    {
+      "dia": "Viernes",
+      "hora": "19:00",
+      "pedidos": 41
+    }
+  ],
+  "descuento": {
+    "con_descuento": {
+      "clientes": 30,
+      "recompra_pct": 66.7,
+      "pedidos_promedio": 1.87,
+      "ingreso_neto_promedio": 30.58
+    },
+    "sin_descuento": {
+      "clientes": 30,
+      "recompra_pct": 16.7,
+      "pedidos_promedio": 1.17,
+      "ingreso_neto_promedio": 39.29
+    },
+    "diferencia_recompra_pct": 50.0
+  },
+  "clientes_por_mes": [
+    {
+      "mes": "2026-08",
+      "clientes": 14
+    },
+    {
+      "mes": "2026-09",
+      "clientes": 19
+    },
+    {
+      "mes": "2026-10",
+      "clientes": 21
+    },
+    {
+      "mes": "2026-11",
+      "clientes": 9
+    }
+  ]
+}

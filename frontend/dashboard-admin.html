@@ -135,8 +135,14 @@
         <a class="sidebar-link" data-page="pedidos" id="linkPedidos">
           <span class="link-icon"><i class="fa-solid fa-box"></i></span> Pedidos
         </a>
+        <a class="sidebar-link" data-page="descuentos" id="linkDescuentos">
+          <span class="link-icon"><i class="fa-solid fa-percent"></i></span> Descuentos
+        </a>
 
         <span class="sidebar-section-label" style="margin-top:0.5rem">Análisis</span>
+        <a class="sidebar-link" data-page="analitica" id="linkAnalitica">
+          <span class="link-icon"><i class="fa-solid fa-brain"></i></span> Analítica
+        </a>
         <a class="sidebar-link" data-page="roles" id="linkRoles">
           <span class="link-icon"><i class="fa-solid fa-tags"></i></span> Roles
         </a>
@@ -566,6 +572,72 @@
           </div>
         </div>
 
+        <!-- ── SECCIÓN: ANALÍTICA ── -->
+        <div class="dashboard-section" id="section-analitica" style="display:none">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1.5rem;flex-wrap:wrap;gap:0.75rem">
+            <div>
+              <h2 style="font-family:var(--font-heading);font-size:1.5rem;color:var(--color-dark)"><i class="fa-solid fa-brain"></i> Analítica de Datos</h2>
+              <p style="color:var(--color-gray-500);font-size:0.875rem;margin-top:0.2rem">Resultados del análisis de 3 meses de ventas</p>
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="window._loadAnalytics && window._loadAnalytics()"><i class="fa-solid fa-rotate"></i> Actualizar</button>
+          </div>
+          <div class="card">
+            <div class="card-body" id="analyticsContent" style="min-height:120px">
+              <p style="color:var(--color-gray-500);font-size:0.85rem">Cargando análisis...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── SECCIÓN: DESCUENTOS ── -->
+        <div class="dashboard-section" id="section-descuentos" style="display:none">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1.5rem;flex-wrap:wrap;gap:0.75rem">
+            <div>
+              <h2 style="font-family:var(--font-heading);font-size:1.5rem;color:var(--color-dark)"><i class="fa-solid fa-percent"></i> Descuentos y Cupones</h2>
+              <p style="color:var(--color-gray-500);font-size:0.875rem;margin-top:0.2rem">Crea códigos de descuento para usar en pedidos web y en el mostrador</p>
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="loadDescuentos()"><i class="fa-solid fa-rotate"></i> Actualizar</button>
+          </div>
+
+          <div class="card" style="margin-bottom:1.5rem">
+            <div class="card-header"><h3 class="card-title"><i class="fa-solid fa-plus"></i> Nuevo descuento</h3></div>
+            <div class="card-body">
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1rem;margin-bottom:1.25rem">
+                <div>
+                  <label style="font-size:0.75rem;font-weight:600;color:var(--color-gray-500);text-transform:uppercase;margin-bottom:0.35rem;display:block">Código</label>
+                  <input type="text" id="descuentoCodigo" class="form-input" style="font-size:0.85rem;padding:0.6rem;text-transform:uppercase" placeholder="Ej: PAN20" />
+                </div>
+                <div>
+                  <label style="font-size:0.75rem;font-weight:600;color:var(--color-gray-500);text-transform:uppercase;margin-bottom:0.35rem;display:block">Porcentaje (%)</label>
+                  <input type="number" id="descuentoPorcentaje" class="form-input" style="font-size:0.85rem;padding:0.6rem" min="1" max="100" placeholder="20" />
+                </div>
+                <div>
+                  <label style="font-size:0.75rem;font-weight:600;color:var(--color-gray-500);text-transform:uppercase;margin-bottom:0.35rem;display:block">Máx. usos (0 = ilimitado)</label>
+                  <input type="number" id="descuentoMaxUsos" class="form-input" style="font-size:0.85rem;padding:0.6rem" min="0" value="0" />
+                </div>
+                <div>
+                  <label style="font-size:0.75rem;font-weight:600;color:var(--color-gray-500);text-transform:uppercase;margin-bottom:0.35rem;display:block">Vencimiento (opcional)</label>
+                  <input type="date" id="descuentoExpiracion" class="form-input" style="font-size:0.85rem;padding:0.6rem" />
+                </div>
+              </div>
+              <button class="btn btn-primary" onclick="crearDescuento()"><i class="fa-solid fa-plus"></i> Crear descuento</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><h3 class="card-title"><i class="fa-solid fa-tags"></i> Cupones creados</h3></div>
+            <div class="card-body" style="padding:0">
+              <div class="table-wrapper" style="border:none;border-radius:0">
+                <table class="table">
+                  <thead><tr><th>Código</th><th>Descuento</th><th>Usos</th><th>Vencimiento</th><th>Estado</th><th>Acciones</th></tr></thead>
+                  <tbody id="descuentosBody">
+                    <tr><td colspan="6" style="text-align:center;padding:2rem"><i class="fa-solid fa-spinner fa-spin"></i> Cargando...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- ── SECCIÓN: REPORTES Sprint 4 ── -->
         <div class="dashboard-section" id="section-reportes" style="display:none">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1.5rem;flex-wrap:wrap;gap:0.75rem">
@@ -634,25 +706,28 @@
               <p style="color:var(--color-gray-500);font-size:0.875rem;margin-top:0.2rem">Administra copias de seguridad completas de la base de datos (Usuarios, Productos, Pedidos, Ventas)</p>
             </div>
             <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
-              <button class="btn btn-primary" onclick="crearBackupServer()">
-                <i class="fa-solid fa-plus"></i> Crear Respaldo
+              <button class="btn btn-primary" onclick="crearBackupServer()" title="Genera un respaldo completo en el servidor">
+                <i class="fa-solid fa-plus"></i> Crear Respaldo en Servidor
               </button>
-              <button class="btn btn-secondary" onclick="descargarBackupDirecto()">
-                <i class="fa-solid fa-download"></i> Descargar Copia JSON
+              <button class="btn btn-secondary" onclick="descargarBackupDirecto()" title="Descarga una copia completa en formato JSON a tu PC">
+                <i class="fa-solid fa-download"></i> Descargar JSON (PC)
               </button>
-              <button class="btn btn-outline" onclick="document.getElementById('backupFileInput').click()">
+              <button class="btn btn-outline" onclick="descargarBackupSQL()" title="Descarga volcado SQL seguro con inserciones no destructivas">
+                <i class="fa-solid fa-file-invoice"></i> Descargar SQL Seguro
+              </button>
+              <button class="btn" style="background:#D97706;color:#fff;border:none" onclick="document.getElementById('backupFileInput').click()" title="Restaura datos desde un archivo JSON local con Modo Seguro">
                 <i class="fa-solid fa-upload"></i> Restaurar desde Archivo
               </button>
               <input type="file" id="backupFileInput" accept=".json" style="display:none" onchange="restaurarBackupDesdeArchivo(event)">
             </div>
           </div>
 
-          <!-- Banner Informativo -->
-          <div style="background:var(--color-warm-100);border-radius:var(--radius-md);padding:1rem 1.25rem;border:1px solid rgba(196,154,74,0.3);margin-bottom:1.5rem;display:flex;align-items:center;gap:1rem">
-            <div style="font-size:1.8rem;color:var(--color-primary)"><i class="fa-solid fa-shield-halved"></i></div>
+          <!-- Banner Informativo de Protección de Datos -->
+          <div style="background:#F0FDF4;border-radius:var(--radius-md);padding:1rem 1.25rem;border:1px solid #BBF7D0;margin-bottom:1.5rem;display:flex;align-items:center;gap:1rem">
+            <div style="font-size:1.8rem;color:#16A34A"><i class="fa-solid fa-shield-halved"></i></div>
             <div>
-              <strong style="font-size:0.9rem;color:var(--color-dark);display:block;margin-bottom:0.15rem">Seguridad e Integridad de Datos</strong>
-              <span style="font-size:0.82rem;color:var(--color-gray-700)">Los respaldos contienen toda la información crítica del sistema. Puedes guardarlos en el servidor, descargarlos a tu equipo o restaurar una copia previa.</span>
+              <strong style="font-size:0.92rem;color:#166534;display:block;margin-bottom:0.15rem">🛡️ Protección Total de Datos Activa</strong>
+              <span style="font-size:0.82rem;color:#14532D">Cada restauración activa automáticamente un <strong>respaldo de emergencia previo</strong> y utiliza por defecto el <strong>Modo Seguro</strong> para que las ventas, compras y pedidos de tus clientes <strong>nunca se borren ni se pierdan</strong>.</span>
             </div>
           </div>
 
