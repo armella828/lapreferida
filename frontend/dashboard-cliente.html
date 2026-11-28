@@ -829,7 +829,7 @@
         <h3 style="font-family:var(--font-heading);font-size:1.15rem;color:var(--color-dark);margin:0">
           <i class="fa-solid fa-cart-shopping"></i> Mi Carrito <span id="cartHeaderCount" style="color:var(--color-gray-500);font-size:0.9rem">(0)</span>
         </h3>
-        <button id="cartClose1" class="cart-close-btn" style="border:none;background:none;font-size:1.2rem;cursor:pointer;color:var(--color-gray-400);transition:color 0.15s" onclick="closeCartDrawer()"><i class="fa-solid fa-xmark"></i></button>
+        <button id="cartClose" class="cart-close-btn" style="border:none;background:none;font-size:1.2rem;cursor:pointer;color:var(--color-gray-400);transition:color 0.15s" onclick="closeCartDrawer()"><i class="fa-solid fa-xmark"></i></button>
       </div>
       
       <div class="cart-progress">
@@ -1069,19 +1069,60 @@
       const cartBtn = document.getElementById('cartBtn');
       const cartDrawer = document.getElementById('cartDrawer');
       const cartOverlay = document.getElementById('cartOverlay');
-      const cartClose = document.getElementById('cartClose');
+      const closeButtons = document.querySelectorAll('.cart-close-btn, #cartClose, #cartClose1');
 
-      if (cartBtn && cartDrawer && cartOverlay) {
+      if (cartBtn) {
         cartBtn.addEventListener('click', () => {
-          cartDrawer.classList.add('open');
-          cartOverlay.classList.add('active');
+          if (typeof window.openCartDrawer === 'function') {
+            window.openCartDrawer();
+          } else {
+            if (cartDrawer) cartDrawer.classList.add('open');
+            if (cartOverlay) cartOverlay.classList.add('active');
+          }
         });
-        const closeCart = () => {
-          cartDrawer.classList.remove('open');
-          cartOverlay.classList.remove('active');
-        };
-        cartClose.addEventListener('click', closeCart);
-        cartOverlay.addEventListener('click', closeCart);
+      }
+
+      closeButtons.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          if (typeof window.closeCartDrawer === 'function') {
+            window.closeCartDrawer();
+          } else {
+            if (cartDrawer) cartDrawer.classList.remove('open');
+            if (cartOverlay) cartOverlay.classList.remove('active');
+          }
+        });
+      });
+
+      if (cartOverlay) {
+        cartOverlay.addEventListener('click', () => {
+          if (typeof window.closeCartDrawer === 'function') {
+            window.closeCartDrawer();
+          } else {
+            if (cartDrawer) cartDrawer.classList.remove('open');
+            if (cartOverlay) cartOverlay.classList.remove('active');
+          }
+        });
+      }
+
+      // Cerrar drawer con tecla Escape
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (typeof window.closeCartDrawer === 'function') {
+            window.closeCartDrawer();
+          } else {
+            if (cartDrawer) cartDrawer.classList.remove('open');
+            if (cartOverlay) cartOverlay.classList.remove('active');
+          }
+        }
+      });
+
+      // Si viene con ?openCart=true en la URL, abrir carrito automáticamente
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('openCart')) {
+        setTimeout(() => {
+          if (typeof window.openCartDrawer === 'function') window.openCartDrawer();
+        }, 350);
       }
 
       // ── Búsqueda + Filtros del catálogo ──

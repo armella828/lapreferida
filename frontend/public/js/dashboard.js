@@ -1453,18 +1453,19 @@ async function loadCatalogoCliente() {
       return;
     }
 
-    // Mantener el carrito en memoria
-    const carrito = window._carrito || {};
-    window._carrito = carrito;
+    // Sincronizar catálogo
+    cargarCarritoStorage();
 
     grid.innerHTML = data.productos.map(p => {
       const tagConfig = { 'pan-dulce': { label: '🔥 Popular', class: '' }, 'pan-salado': { label: '❤️ Favorito', class: '' }, artesanal: { label: '🌿 Artesanal', class: '' }, reposteria: { label: '⭐ Especial', class: '' } };
       const tag = tagConfig[p.categoria] || { label: '🥖 Nuevo' };
       const sinStock = p.stock === 0;
+      const safeNombre = String(p.nombre).replace(/"/g, '&quot;');
+      const safeImagen = String(p.imagen || '').replace(/"/g, '&quot;');
       return `
         <article class="product-card${sinStock ? ' product-out' : ''}" role="listitem" data-cat="${p.categoria}" data-name="${p.nombre.toLowerCase()}" data-id="${p.id}">
           <div class="product-image" style="position:relative">
-            ${p.imagen ? `<img src="${p.imagen}" alt="${p.nombre}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+            ${p.imagen ? `<img src="${p.imagen}" alt="${safeNombre}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
                           <div style="display:none;align-items:center;justify-content:center;height:100%;font-size:3.5rem;background:rgba(123,79,46,0.05)">🥖</div>`
           : `<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:3.5rem;background:rgba(123,79,46,0.05)">🥖</div>`}
             <span class="product-tag">${tag.label}</span>
@@ -1478,7 +1479,13 @@ async function loadCatalogoCliente() {
               <span class="product-price">Bs. ${parseFloat(p.precio).toFixed(2)}</span>
               ${sinStock
           ? '<button class="btn btn-outline btn-sm" disabled><i class="fa-solid fa-ban"></i> Agotado</button>'
-          : `<button class="btn btn-primary btn-sm" onclick="agregarAlCarrito(${p.id},'${p.nombre}',${p.precio},'${p.imagen || ''}')" id="addCart${p.id}"><i class="fa-solid fa-cart-plus"></i> Agregar</button>`
+          : `<button class="btn btn-primary btn-sm btn-add-cart"
+               data-id="${p.id}"
+               data-nombre="${safeNombre}"
+               data-precio="${p.precio}"
+               data-imagen="${safeImagen}"
+               onclick="agregarAlCarritoDataset(this)"
+               id="addCart${p.id}"><i class="fa-solid fa-cart-plus"></i> Agregar</button>`
         }
             </div>
           </div>
@@ -1487,13 +1494,35 @@ async function loadCatalogoCliente() {
   } catch (err) { console.error('Error cargando catálogo:', err); }
 }
 
-// Carrito del cliente
+// Carrito del cliente con persistencia
 let carrito = {};
 let carritoTotal = 0;
 let cartDeliveryMode = 'retiro';
 let cartDeliveryCost = 0;
 let descuentoPrimeraCompra = false;
 let cuponAplicado = null;
+
+function cargarCarritoStorage() {
+  try {
+    const saved = localStorage.getItem('lp_cart');
+    if (saved) {
+      carrito = JSON.parse(saved);
+      carritoTotal = Object.values(carrito).reduce((s, p) => s + (parseFloat(p.precio) * parseInt(p.cantidad, 10)), 0);
+    }
+  } catch (e) {
+    carrito = {};
+    carritoTotal = 0;
+  }
+}
+
+function guardarCarritoStorage() {
+  try {
+    localStorage.setItem('lp_cart', JSON.stringify(carrito));
+  } catch (e) {}
+}
+
+// Carga inicial de carrito
+cargarCarritoStorage();
 
 function calcularDescuentoCarrito() {
   return descuentoPrimeraCompra ? Math.round(carritoTotal * 0.10 * 100) / 100 : 0;
@@ -1526,28 +1555,45 @@ async function aplicarCupon() {
 }
 
 function agregarAlCarrito(id, nombre, precio, imagen = '') {
-  if (!carrito[id]) { carrito[id] = { id, nombre, precio: parseFloat(precio), cantidad: 0, imagen }; }
-  carrito[id].cantidad++;
+  const key = String(id);
+  if (!carrito[key]) {
+    carrito[key] = { id: Number(id), nombre: String(nombre), precio: parseFloat(precio) || 0, cantidad: 0, imagen: imagen || '' };
+  }
+  carrito[key].cantidad++;
   carritoTotal = Object.values(carrito).reduce((s, p) => s + p.precio * p.cantidad, 0);
+  guardarCarritoStorage();
   showToast(`🛒 ${nombre} agregado al carrito`, 'success');
   actualizarCarritoUI();
 }
 
+function agregarAlCarritoDataset(btn) {
+  if (!btn) return;
+  const id = btn.dataset.id;
+  const nombre = btn.dataset.nombre;
+  const precio = btn.dataset.precio;
+  const imagen = btn.dataset.imagen;
+  agregarAlCarrito(id, nombre, precio, imagen);
+}
+
 function updateCartQuantity(id, delta) {
-  if (carrito[id]) {
-    carrito[id].cantidad += delta;
-    if (carrito[id].cantidad <= 0) {
-      delete carrito[id];
+  const key = String(id);
+  if (carrito[key]) {
+    carrito[key].cantidad += delta;
+    if (carrito[key].cantidad <= 0) {
+      delete carrito[key];
     }
     carritoTotal = Object.values(carrito).reduce((s, p) => s + p.precio * p.cantidad, 0);
+    guardarCarritoStorage();
     actualizarCarritoUI();
   }
 }
 
 function removeCartItem(id) {
-  if (carrito[id]) {
-    delete carrito[id];
+  const key = String(id);
+  if (carrito[key]) {
+    delete carrito[key];
     carritoTotal = Object.values(carrito).reduce((s, p) => s + p.precio * p.cantidad, 0);
+    guardarCarritoStorage();
     actualizarCarritoUI();
   }
 }
@@ -1620,13 +1666,22 @@ function renderCarritoItems() {
 }
 
 // Lógica de Drawer (Pasos)
+function openCartDrawer() {
+  const drawer = document.getElementById('cartDrawer');
+  const overlay = document.getElementById('cartOverlay');
+  cargarCarritoStorage();
+  actualizarCarritoUI();
+  if (drawer) drawer.classList.add('open');
+  if (overlay) overlay.classList.add('active');
+}
+
 function closeCartDrawer() {
   const drawer = document.getElementById('cartDrawer');
   const overlay = document.getElementById('cartOverlay');
   if (drawer) drawer.classList.remove('open');
   if (overlay) overlay.classList.remove('active');
   // Resetear a paso 1 al cerrar opcionalmente:
-  setTimeout(() => goToCartStep(1), 300);
+  setTimeout(() => goToCartStep(1), 250);
 }
 
 function goToCartStep(step) {
@@ -1835,6 +1890,7 @@ async function realizarPedido() {
   if (data.success) {
     carrito = {};
     carritoTotal = 0;
+    guardarCarritoStorage();
     descuentoPrimeraCompra = false;
     cuponAplicado = null;
     const codigoInput = document.getElementById('codigoCupon');
@@ -2243,37 +2299,44 @@ async function initHomeProducts(observer) {
     const productos = data.productos.filter(p => p.activo);
     const session = getSession();
 
-    // Determine the button destination
-    let btnText = 'Agregar al carrito';
-    let iconClass = 'fa-cart-plus';
-    let onClickAction = '';
-    let hrefAttr = '';
-
-    if (session) {
-      hrefAttr = `href="${getRoleRoute(session.user.rol_id)}"`;
-      btnText = 'Ir al carrito';
-      iconClass = 'fa-cart-shopping';
-      onClickAction = '';
-    } else {
-      hrefAttr = 'href="javascript:void(0)"';
-      onClickAction = `onclick="Swal.fire({
-        title: '¡Casi listo!',
-        text: 'Para agregar productos a tu carrito debes iniciar sesión o crear una cuenta. ¡Toma solo unos segundos!',
-        icon: 'info',
-        showCancelButton: true,
-        confirmButtonText: 'Registrarme',
-        cancelButtonText: 'Cancelar'
-      }).then(res => { if(res.isConfirmed) window.location.href='/register.html'; })"`;
-    }
-
     container.innerHTML = productos.map(p => {
       const tagConfig = { 'pan-dulce': { label: '🔥 Popular', icon: 'fa-fire' }, 'pan-salado': { label: '❤️ Favorito', icon: 'fa-heart' }, artesanal: { label: '🌿 Artesanal', icon: 'fa-leaf' }, reposteria: { label: '⭐ Especial', icon: 'fa-star' } };
       const tag = tagConfig[p.categoria] || { label: '🥖 Nuevo', icon: 'fa-bread-slice' };
+      const safeNombre = String(p.nombre).replace(/"/g, '&quot;');
+      const safeImagen = String(p.imagen || '').replace(/"/g, '&quot;');
+
+      let btnHtml = '';
+      if (session && session.user && session.user.rol_id === 3) {
+        btnHtml = `<button class="btn btn-primary btn-sm btn-add-cart"
+          data-id="${p.id}"
+          data-nombre="${safeNombre}"
+          data-precio="${p.precio}"
+          data-imagen="${safeImagen}"
+          onclick="agregarAlCarritoHome(this)">
+          <i class="fa-solid fa-cart-plus"></i> Pedir producto
+        </button>`;
+      } else if (session) {
+        btnHtml = `<a href="${getRoleRoute(session.user.rol_id)}" class="btn btn-primary btn-sm">
+          <i class="fa-solid fa-gauge"></i> Ir a mi panel
+        </a>`;
+      } else {
+        btnHtml = `<button class="btn btn-primary btn-sm" onclick="Swal.fire({
+          title: '¡Casi listo!',
+          text: 'Para agregar productos a tu carrito debes iniciar sesión o crear una cuenta. ¡Toma solo unos segundos!',
+          icon: 'info',
+          showCancelButton: true,
+          confirmButtonColor: '#7B4F2E',
+          confirmButtonText: 'Registrarme',
+          cancelButtonText: 'Cancelar'
+        }).then(res => { if(res.isConfirmed) window.location.href='/register.html'; })">
+          <i class="fa-solid fa-cart-plus"></i> Agregar al carrito
+        </button>`;
+      }
 
       return `
       <article class="product-card" role="listitem">
         <div class="product-image" style="position:relative">
-          ${p.imagen ? '<img src="' + p.imagen + '" alt="' + p.nombre + '" loading="lazy" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'" /><div style="display:none;background:#f5f5f5;height:100%;align-items:center;justify-content:center;font-size:3rem;min-height:200px">🥖</div>' : '<div style="background:#f5f5f5;height:100%;display:flex;align-items:center;justify-content:center;font-size:3rem;min-height:200px">🥖</div>'}
+          ${p.imagen ? '<img src="' + p.imagen + '" alt="' + safeNombre + '" loading="lazy" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'" /><div style="display:none;background:#f5f5f5;height:100%;align-items:center;justify-content:center;font-size:3rem;min-height:200px">🥖</div>' : '<div style="background:#f5f5f5;height:100%;display:flex;align-items:center;justify-content:center;font-size:3rem;min-height:200px">🥖</div>'}
           <span class="product-tag"><i class="fa-solid ${tag.icon}"></i> ${tag.label}</span>
         </div>
         <div class="product-body">
@@ -2282,9 +2345,7 @@ async function initHomeProducts(observer) {
           <p class="product-desc">${p.descripcion || ''}</p>
           <div class="product-footer">
             <span class="product-price">Bs. ${parseFloat(p.precio).toFixed(2)}</span>
-            <a ${hrefAttr} class="btn btn-primary btn-sm" ${onClickAction}>
-              <i class="fa-solid ${iconClass}"></i> ${btnText}
-            </a>
+            ${btnHtml}
           </div>
         </div>
       </article>`;
@@ -2303,6 +2364,30 @@ async function initHomeProducts(observer) {
   }
 }
 
+function agregarAlCarritoHome(btn) {
+  if (!btn) return;
+  const id = btn.dataset.id;
+  const nombre = btn.dataset.nombre;
+  const precio = btn.dataset.precio;
+  const imagen = btn.dataset.imagen;
+  cargarCarritoStorage();
+  agregarAlCarrito(id, nombre, precio, imagen);
+  if (window.Swal) {
+    Swal.fire({
+      title: '¡Producto agregado!',
+      html: `<p style="font-size:0.95rem;color:var(--color-dark,#2D2420);margin-bottom:0.5rem">Agregaste <strong>${nombre}</strong> a tu pedido.</p>`,
+      icon: 'success',
+      showCancelButton: true,
+      confirmButtonColor: '#7B4F2E',
+      confirmButtonText: '🛒 Ir a mi pedido',
+      cancelButtonText: 'Seguir mirando'
+    }).then(res => {
+      if (res.isConfirmed) {
+        window.location.href = '/dashboard-cliente.html?openCart=true';
+      }
+    });
+  }
+}
 
 // ── Export globals ───────────────────────────────
 window.lpDashboard = {
@@ -2315,7 +2400,11 @@ window.lpDashboard = {
   showToast,
   swalSuccess,
   swalError,
-  swalConfirm
+  swalConfirm,
+  openCartDrawer,
+  closeCartDrawer,
+  agregarAlCarrito,
+  realizarPedido
 };
 
 // Exponer directamente para onclick en HTML
@@ -2333,6 +2422,17 @@ window.showCrearProductoModal = showCrearProductoModal;
 window.cambiarEstadoPedido = cambiarEstadoPedido;
 window.cambiarEstadoPedidoEmpleado = cambiarEstadoPedidoEmpleado;
 window.agregarAlCarrito = agregarAlCarrito;
+window.agregarAlCarritoDataset = agregarAlCarritoDataset;
+window.agregarAlCarritoHome = agregarAlCarritoHome;
+window.openCartDrawer = openCartDrawer;
+window.closeCartDrawer = closeCartDrawer;
+window.goToCartStep = goToCartStep;
+window.setDeliveryMode = setDeliveryMode;
+window.updateCartQuantity = updateCartQuantity;
+window.removeCartItem = removeCartItem;
+window.actualizarCarritoUI = actualizarCarritoUI;
+window.obtenerUbicacionGPS = obtenerUbicacionGPS;
+window.aplicarCupon = aplicarCupon;
 window.quitarDelCarrito = quitarDelCarrito;
 window.realizarPedido = realizarPedido;
 window.cancelarPedidoCliente = cancelarPedidoCliente;
