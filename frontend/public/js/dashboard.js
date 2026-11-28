@@ -1418,6 +1418,10 @@ function initClienteDashboard() {
   if (userFecha) userFecha.textContent = new Date(session.user.fecha_creacion).toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric' });
   if (userRol) userRol.textContent = session.user.nombre_rol;
 
+  // Sincronizar UI de carrito inmediatamente
+  cargarCarritoStorage();
+  actualizarCarritoUI();
+
   // Descuento automático del 10% en la primera compra
   apiGet('/pedidos/descuento-primera-compra').then(data => {
     if (data.success) {
@@ -1453,8 +1457,9 @@ async function loadCatalogoCliente() {
       return;
     }
 
-    // Sincronizar catálogo
+    // Sincronizar catálogo y carrito
     cargarCarritoStorage();
+    actualizarCarritoUI();
 
     grid.innerHTML = data.productos.map(p => {
       const tagConfig = { 'pan-dulce': { label: '🔥 Popular', class: '' }, 'pan-salado': { label: '❤️ Favorito', class: '' }, artesanal: { label: '🌿 Artesanal', class: '' }, reposteria: { label: '⭐ Especial', class: '' } };
@@ -1505,10 +1510,27 @@ let cuponAplicado = null;
 function cargarCarritoStorage() {
   try {
     const saved = localStorage.getItem('lp_cart');
+    carrito = {};
     if (saved) {
-      carrito = JSON.parse(saved);
-      carritoTotal = Object.values(carrito).reduce((s, p) => s + (parseFloat(p.precio) * parseInt(p.cantidad, 10)), 0);
+      const parsed = JSON.parse(saved);
+      if (parsed && typeof parsed === 'object') {
+        Object.entries(parsed).forEach(([k, p]) => {
+          if (p && p.id) {
+            const numId = Number(p.id);
+            const numPrecio = parseFloat(p.precio) || 0;
+            const numCant = Math.max(1, parseInt(p.cantidad, 10) || 1);
+            carrito[String(numId)] = {
+              id: numId,
+              nombre: String(p.nombre || 'Producto'),
+              precio: numPrecio,
+              cantidad: numCant,
+              imagen: p.imagen || ''
+            };
+          }
+        });
+      }
     }
+    carritoTotal = Object.values(carrito).reduce((s, p) => s + (p.precio * p.cantidad), 0);
   } catch (e) {
     carrito = {};
     carritoTotal = 0;
@@ -1555,14 +1577,27 @@ async function aplicarCupon() {
 }
 
 function agregarAlCarrito(id, nombre, precio, imagen = '') {
-  const key = String(id);
-  if (!carrito[key]) {
-    carrito[key] = { id: Number(id), nombre: String(nombre), precio: parseFloat(precio) || 0, cantidad: 0, imagen: imagen || '' };
+  if (id && typeof id === 'object' && id.dataset) {
+    return agregarAlCarritoDataset(id);
   }
-  carrito[key].cantidad++;
-  carritoTotal = Object.values(carrito).reduce((s, p) => s + p.precio * p.cantidad, 0);
+  cargarCarritoStorage();
+  const key = String(id);
+  const numId = Number(id);
+  const numPrecio = parseFloat(precio) || 0;
+  if (!carrito[key]) {
+    carrito[key] = {
+      id: numId,
+      nombre: String(nombre || 'Producto'),
+      precio: numPrecio,
+      cantidad: 0,
+      imagen: imagen || ''
+    };
+  }
+  carrito[key].cantidad = (parseInt(carrito[key].cantidad, 10) || 0) + 1;
+  carrito[key].precio = numPrecio;
+  carritoTotal = Object.values(carrito).reduce((s, p) => s + (p.precio * p.cantidad), 0);
   guardarCarritoStorage();
-  showToast(`🛒 ${nombre} agregado al carrito`, 'success');
+  showToast(`🛒 ${nombre || 'Producto'} agregado al carrito`, 'success');
   actualizarCarritoUI();
 }
 
@@ -1576,35 +1611,42 @@ function agregarAlCarritoDataset(btn) {
 }
 
 function updateCartQuantity(id, delta) {
+  cargarCarritoStorage();
   const key = String(id);
   if (carrito[key]) {
-    carrito[key].cantidad += delta;
+    carrito[key].cantidad = (parseInt(carrito[key].cantidad, 10) || 0) + delta;
     if (carrito[key].cantidad <= 0) {
       delete carrito[key];
     }
-    carritoTotal = Object.values(carrito).reduce((s, p) => s + p.precio * p.cantidad, 0);
+    carritoTotal = Object.values(carrito).reduce((s, p) => s + (p.precio * p.cantidad), 0);
     guardarCarritoStorage();
     actualizarCarritoUI();
   }
 }
 
 function removeCartItem(id) {
+  cargarCarritoStorage();
   const key = String(id);
   if (carrito[key]) {
     delete carrito[key];
-    carritoTotal = Object.values(carrito).reduce((s, p) => s + p.precio * p.cantidad, 0);
+    carritoTotal = Object.values(carrito).reduce((s, p) => s + (p.precio * p.cantidad), 0);
     guardarCarritoStorage();
     actualizarCarritoUI();
   }
 }
 
 function actualizarCarritoUI() {
-  const count = Object.values(carrito).reduce((s, p) => s + p.cantidad, 0);
+  const count = Object.values(carrito).reduce((s, p) => s + (parseInt(p.cantidad, 10) || 0), 0);
   const badge = document.getElementById('cartBadge');
   const headerCount = document.getElementById('cartHeaderCount');
 
-  if (badge) { badge.textContent = count; badge.style.display = count > 0 ? 'flex' : 'none'; }
-  if (headerCount) { headerCount.textContent = `(${count})`; }
+  if (badge) {
+    badge.textContent = count;
+    badge.style.display = count > 0 ? 'flex' : 'none';
+  }
+  if (headerCount) {
+    headerCount.textContent = `(${count})`;
+  }
 
   const subtotal1 = document.getElementById('cartSubtotal1');
   const total1 = document.getElementById('carritoTotal1');
@@ -1624,7 +1666,7 @@ function actualizarCarritoUI() {
   if (descuento2) descuento2.textContent = `Bs. ${descuento.toFixed(2)}`;
   if (cupon2) cupon2.textContent = `Bs. ${descuentoCupon.toFixed(2)}`;
 
-  const finalTotal = carritoTotal - descuento - descuentoCupon + cartDeliveryCost;
+  const finalTotal = Math.max(0, carritoTotal - descuento - descuentoCupon + cartDeliveryCost);
   if (shippingEl) shippingEl.textContent = cartDeliveryCost === 0 ? 'Gratis' : `Bs. ${cartDeliveryCost.toFixed(2)}`;
   if (total2) total2.textContent = `Bs. ${finalTotal.toFixed(2)}`;
 
@@ -1640,7 +1682,11 @@ function renderCarritoItems() {
     return;
   }
 
-  lista.innerHTML = items.map(item => `
+  lista.innerHTML = items.map(item => {
+    const unitPrice = parseFloat(item.precio) || 0;
+    const qty = parseInt(item.cantidad, 10) || 1;
+    const itemSubtotal = unitPrice * qty;
+    return `
     <div style="display:flex;align-items:center;padding:1rem 0;border-bottom:1px solid var(--color-gray-100)">
       ${item.imagen
       ? `<img src="${item.imagen}" style="width:50px;height:50px;object-fit:cover;border-radius:var(--radius-sm);margin-right:1rem;background:var(--color-gray-100)">`
@@ -1648,21 +1694,22 @@ function renderCarritoItems() {
       
       <div style="flex:1">
         <p style="font-weight:600;font-size:0.9rem;margin:0;color:var(--color-dark)">${item.nombre}</p>
-        <p style="font-size:0.8rem;color:var(--color-primary);font-weight:700;margin:0.2rem 0">Bs. ${item.precio.toFixed(2)}</p>
+        <p style="font-size:0.8rem;color:var(--color-primary);font-weight:700;margin:0.2rem 0">Bs. ${unitPrice.toFixed(2)}</p>
       </div>
       
       <div style="display:flex;flex-direction:column;align-items:flex-end;gap:0.5rem">
         <div class="qty-selector">
-          <button class="qty-btn" onclick="updateCartQuantity(${item.id}, -1)"><i class="fa-solid fa-minus" style="font-size:0.7rem"></i></button>
-          <span class="qty-input">${item.cantidad}</span>
-          <button class="qty-btn" onclick="updateCartQuantity(${item.id}, 1)"><i class="fa-solid fa-plus" style="font-size:0.7rem"></i></button>
+          <button class="qty-btn" type="button" onclick="updateCartQuantity(${item.id}, -1)"><i class="fa-solid fa-minus" style="font-size:0.7rem"></i></button>
+          <span class="qty-input">${qty}</span>
+          <button class="qty-btn" type="button" onclick="updateCartQuantity(${item.id}, 1)"><i class="fa-solid fa-plus" style="font-size:0.7rem"></i></button>
         </div>
         <div style="display:flex;align-items:center;gap:0.75rem">
-          <span style="font-weight:700;font-size:0.9rem;color:var(--color-dark)">Bs. ${(item.precio * item.cantidad).toFixed(2)}</span>
-          <button onclick="removeCartItem(${item.id})" style="border:none;background:none;color:var(--color-error);cursor:pointer;padding:0.25rem"><i class="fa-solid fa-trash-can"></i></button>
+          <span style="font-weight:700;font-size:0.9rem;color:var(--color-dark)">Bs. ${itemSubtotal.toFixed(2)}</span>
+          <button type="button" onclick="removeCartItem(${item.id})" style="border:none;background:none;color:var(--color-error);cursor:pointer;padding:0.25rem"><i class="fa-solid fa-trash-can"></i></button>
         </div>
       </div>
-    </div>`).join('');
+    </div>`;
+  }).join('');
 }
 
 // Lógica de Drawer (Pasos)
@@ -1685,6 +1732,7 @@ function closeCartDrawer() {
 }
 
 function goToCartStep(step) {
+  cargarCarritoStorage();
   const items = Object.values(carrito);
   if (items.length === 0 && step > 1) {
     showToast('Tu carrito está vacío', 'warning');

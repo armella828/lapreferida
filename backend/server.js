@@ -131,11 +131,20 @@ const frontendDist = path.join(__dirname, '../frontend/dist');
 const frontendPublic = path.join(__dirname, '../frontend/public');
 
 // Servir archivos estáticos del build (dist) y assets directos (public/img, css, js)
+const staticOptions = {
+  setHeaders: (res, filePath) => {
+    if (filePath.endsWith('.html') || filePath.endsWith('.js') || filePath.endsWith('.css')) {
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
+    }
+  }
+};
 if (fs.existsSync(frontendDist)) {
-  app.use(express.static(frontendDist));
+  app.use(express.static(frontendDist, staticOptions));
 }
 if (fs.existsSync(frontendPublic)) {
-  app.use(express.static(frontendPublic));
+  app.use(express.static(frontendPublic, staticOptions));
 }
 
 if (fs.existsSync(frontendDist)) {

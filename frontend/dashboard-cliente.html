@@ -304,7 +304,7 @@
         <div class="topbar-actions" style="display:flex;align-items:center;gap:0.75rem">
           <!-- Carrito de compras -->
           <div style="position:relative">
-            <button class="notif-btn" id="cartBtn" aria-label="Carrito de compras" style="background:rgba(123,79,46,0.1);color:var(--color-primary)">
+            <button class="notif-btn" id="cartBtn" aria-label="Carrito de compras" onclick="openCartDrawer()" style="background:rgba(123,79,46,0.1);color:var(--color-primary);cursor:pointer">
               <i class="fa-solid fa-cart-shopping"></i>
               <span class="notif-badge" id="cartBadge">0</span>
             </button>
@@ -1048,7 +1048,7 @@
   <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
   <script>window.__API_URL__ = '';</script>
   <script src="/js/socket-client.js"></script>
-  <script src="/js/dashboard.js"></script>
+  <script src="/js/dashboard.js?v=2.5"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       window.lpDashboard.initClienteDashboard();
