@@ -9,11 +9,11 @@
   // URL del servidor Socket.IO.
   // En producción (Render mismo origen): usa window.location.origin
   const isLocal = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
-  let socketBase = (window.__API_URL__ && window.__API_URL__ !== '')
+  let socketBase = (window.__API_URL__ && window.__API_URL__ !== '' && !window.__API_URL__.includes('%'))
     ? window.__API_URL__
-    : window.location.origin;
+    : (typeof window !== 'undefined' ? window.location.origin : '');
   if (!isLocal && socketBase.includes('localhost')) {
-    socketBase = window.location.origin;
+    socketBase = (typeof window !== 'undefined' ? window.location.origin : '');
   }
   const SOCKET_URL = socketBase;
   let socket = null;

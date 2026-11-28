@@ -10,7 +10,7 @@ const API_BASE = (function() {
   if (typeof window === 'undefined') return '/api';
   const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
   let base = window.__API_URL__ || '';
-  if (!isLocal && base.includes('localhost')) {
+  if (!base || base.includes('%') || (!isLocal && base.includes('localhost'))) {
     base = '';
   }
   return base ? `${base}/api` : '/api';
@@ -137,6 +137,11 @@ function initLogin() {
         body: JSON.stringify({ email, contrasena })
       });
 
+      const contentType = response.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        throw new Error('El servidor está iniciando o no devolvió JSON.');
+      }
+
       const data = await response.json();
 
       if (data.success) {
@@ -152,7 +157,7 @@ function initLogin() {
       }
     } catch (error) {
       console.error('Error en login:', error);
-      showAlert(alertBox, 'Error de conexión. Por favor intenta nuevamente.', 'error');
+      showAlert(alertBox, 'Error de conexión. Si el servidor se está actualizando en Render, espera 10 segundos y vuelve a intentar.', 'error');
       setButtonLoading(submitBtn, false, submitBtnText);
     }
   });
@@ -227,6 +232,11 @@ function initRegister() {
         body: JSON.stringify({ nombre, apellido, email, contrasena, telefono, rol_id })
       });
 
+      const contentType = response.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        throw new Error('El servidor está iniciando o no devolvió JSON.');
+      }
+
       const data = await response.json();
 
       if (data.success) {
@@ -242,7 +252,7 @@ function initRegister() {
       }
     } catch (error) {
       console.error('Error en registro:', error);
-      showAlert(alertBox, 'Error de conexión. Por favor intenta nuevamente.', 'error');
+      showAlert(alertBox, 'Error de conexión. Si el servidor se está actualizando en Render, espera 10 segundos y vuelve a intentar.', 'error');
       setButtonLoading(submitBtn, false, submitBtnText);
     }
   });

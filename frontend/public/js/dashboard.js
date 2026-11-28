@@ -11,7 +11,7 @@ const API_BASE = (function() {
   if (typeof window === 'undefined') return '/api';
   const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
   let base = window.__API_URL__ || '';
-  if (!isLocal && base.includes('localhost')) {
+  if (!base || base.includes('%') || (!isLocal && base.includes('localhost'))) {
     base = '';
   }
   return base ? `${base}/api` : '/api';
