@@ -536,76 +536,36 @@ async function initializeDatabase() {
       await Rol.findOrCreate({ where: { id: rol.id }, defaults: rol });
     }
 
-    // ── Usuario administrador inicial ──────────────────────────
-    // En PRODUCCIÓN solo se crea si se definen SEED_ADMIN_EMAIL y
-    // SEED_ADMIN_PASSWORD en las variables de entorno (nunca credenciales
-    // predecibles por defecto).
+    // ── Usuarios y contraseñas predeterminadas (Admin, Empleado, Cliente) ──
     const seedAdminEmail = process.env.SEED_ADMIN_EMAIL || 'admin@lapreferida.com';
     const seedAdminPassword = process.env.SEED_ADMIN_PASSWORD || 'Admin123!';
 
-    if (seedAdminEmail && seedAdminPassword) {
-      const adminExists = await Usuario.findOne({ where: { email: seedAdminEmail.toLowerCase().trim() } });
-      if (!adminExists) {
-        const hashedPassword = bcrypt.hashSync(seedAdminPassword, 12);
-        await Usuario.create({
-          nombre: 'Admin',
-          apellido: 'La Preferida',
-          email: seedAdminEmail.toLowerCase().trim(),
-          contrasena: hashedPassword,
-          telefono: '0000-0000',
-          rol_id: 1 // Administrador
-        });
-        console.log('✅ Usuario administrador inicial creado.');
-      }
-    } else {
-      console.log('ℹ️  No se creó usuario administrador: define SEED_ADMIN_EMAIL y SEED_ADMIN_PASSWORD para crearlo.');
-    }
+    const defaultAccounts = [
+      { email: seedAdminEmail, contrasena: seedAdminPassword, nombre: 'Admin', apellido: 'La Preferida', rol_id: 1, telefono: '0000-0000' },
+      { email: 'empleado@lapreferida.com', contrasena: 'Empleado123!', nombre: 'Carlos', apellido: 'Panadero', rol_id: 2, telefono: '9999-1234' },
+      { email: 'juan@empleado.com', contrasena: 'Empleado123!', nombre: 'JUAN', apellido: 'MOSCOSO', rol_id: 2, telefono: '71693009' },
+      { email: 'isaias@cliente.com', contrasena: 'Admin123!', nombre: 'isaias', apellido: 'armella', rol_id: 3, telefono: '76037322' },
+      { email: 'mostrador@lapreferida.com', contrasena: 'mostrador123', nombre: 'Público', apellido: 'General', rol_id: 3, telefono: '0000-0000' }
+    ];
 
-    // ── Solo desarrollo: usuarios de prueba ────────────────────
-    if (!isProduction) {
-      // Crear usuario administrador de prueba (solo local)
-      const adminEmail = 'admin@lapreferida.com';
-      const adminExists = await Usuario.findOne({ where: { email: adminEmail } });
-      if (!adminExists) {
-        const hashedPassword = bcrypt.hashSync('Admin123!', 12);
+    for (const acc of defaultAccounts) {
+      const emailClean = acc.email.toLowerCase().trim();
+      const hashed = bcrypt.hashSync(acc.contrasena, 12);
+      const user = await Usuario.findOne({ where: { email: emailClean } });
+      if (!user) {
         await Usuario.create({
-          nombre: 'Admin',
-          apellido: 'La Preferida',
-          email: adminEmail,
-          contrasena: hashedPassword,
-          telefono: '0000-0000',
-          rol_id: 1 // Administrador
+          nombre: acc.nombre,
+          apellido: acc.apellido,
+          email: emailClean,
+          contrasena: hashed,
+          telefono: acc.telefono,
+          rol_id: acc.rol_id
         });
-      }
-
-      // Crear empleado de ejemplo (solo local)
-      const empleadoEmail = 'empleado@lapreferida.com';
-      const empleadoExists = await Usuario.findOne({ where: { email: empleadoEmail } });
-      if (!empleadoExists) {
-        const hashedPassword = bcrypt.hashSync('Empleado123!', 12);
-        await Usuario.create({
-          nombre: 'Carlos',
-          apellido: 'Panadero',
-          email: empleadoEmail,
-          contrasena: hashedPassword,
-          telefono: '9999-1234',
-          rol_id: 2
-        });
-      }
-
-      // Crear usuario por defecto "Público General" (solo local)
-      const mostradorEmail = 'mostrador@lapreferida.com';
-      const mostradorExists = await Usuario.findOne({ where: { email: mostradorEmail } });
-      if (!mostradorExists) {
-        const hashedPassword = bcrypt.hashSync('mostrador123', 12);
-        await Usuario.create({
-          nombre: 'Público',
-          apellido: 'General',
-          email: mostradorEmail,
-          contrasena: hashedPassword,
-          telefono: '0000-0000',
-          rol_id: 3
-        });
+        console.log(`✅ Usuario creado: ${emailClean}`);
+      } else {
+        // Asegurar que la contraseña esté sincronizada con el hash de bcrypt válido
+        await user.update({ contrasena: hashed, rol_id: acc.rol_id });
+        console.log(`✅ Contraseña sincronizada para usuario: ${emailClean}`);
       }
     }
 
