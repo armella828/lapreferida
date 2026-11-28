@@ -128,12 +128,17 @@ app.get('/api/health', (req, res) => {
 
 // ── Servir el frontend en producción ───────────────────────────
 const frontendDist = path.join(__dirname, '../frontend/dist');
-const hasFrontendBuild = fs.existsSync(frontendDist);
+const frontendPublic = path.join(__dirname, '../frontend/public');
 
-if (hasFrontendBuild) {
-  // Archivos estáticos del build del frontend
+// Servir archivos estáticos del build (dist) y assets directos (public/img, css, js)
+if (fs.existsSync(frontendDist)) {
   app.use(express.static(frontendDist));
+}
+if (fs.existsSync(frontendPublic)) {
+  app.use(express.static(frontendPublic));
+}
 
+if (fs.existsSync(frontendDist)) {
   // Fallback: cualquier ruta que no sea de la API ni de Socket.IO
   // devuelve el index.html del frontend.
   app.get(/^\/(?!api|socket\.io).*/, (req, res) => {

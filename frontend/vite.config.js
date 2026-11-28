@@ -9,6 +9,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, dir, '');
 
   return {
+    publicDir: resolve(dir, 'public'),
     // Inyectar __API_URL__ como constante global en todos los archivos
     // procesados por Vite (incluyendo scripts inline en HTML).
     // Los archivos en public/ NO son procesados — se inyecta via HTML.
