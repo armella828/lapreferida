@@ -7,11 +7,15 @@
   'use strict';
 
   // URL del servidor Socket.IO.
-  // En producción (Vercel + Render): usa la URL del backend (VITE_API_URL).
-  // En desarrollo o mismo origen: usa window.location.origin como fallback.
-  const SOCKET_URL = (window.__API_URL__ && window.__API_URL__ !== '')
+  // En producción (Render mismo origen): usa window.location.origin
+  const isLocal = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+  let socketBase = (window.__API_URL__ && window.__API_URL__ !== '')
     ? window.__API_URL__
     : window.location.origin;
+  if (!isLocal && socketBase.includes('localhost')) {
+    socketBase = window.location.origin;
+  }
+  const SOCKET_URL = socketBase;
   let socket = null;
 
   // ── Inicializar Socket.IO ────────────────────────────────────

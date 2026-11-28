@@ -7,7 +7,15 @@
 // URL base del backend — inyectada desde window.__API_URL__ (definida en cada HTML
 // mediante %VITE_API_URL% que Vite reemplaza en build y en el servidor de desarrollo).
 // Si no está definida, usa ruta relativa para compatibilidad local.
-const API_BASE = (typeof window !== 'undefined' && window.__API_URL__ ? window.__API_URL__ : '') + '/api';
+const API_BASE = (function() {
+  if (typeof window === 'undefined') return '/api';
+  const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+  let base = window.__API_URL__ || '';
+  if (!isLocal && base.includes('localhost')) {
+    base = '';
+  }
+  return base ? `${base}/api` : '/api';
+})();
 
 // ── Session helpers ─────────────────────────────
 function getSession() {
