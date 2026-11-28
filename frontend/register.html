@@ -130,19 +130,13 @@
                 id="contrasena"
                 name="contrasena"
                 class="form-input"
-                placeholder="Crea una contraseña segura"
+                placeholder="La contraseña que quieras"
                 autocomplete="new-password"
                 required
               />
               <button type="button" class="toggle-password" data-target="contrasena" aria-label="Mostrar contraseña" id="togglePass1">👁️</button>
             </div>
-            <!-- Password strength indicator -->
-            <div class="password-strength" id="passwordStrength" aria-live="polite">
-              <div class="strength-bar">
-                <div class="strength-fill" id="strengthFill" style="width:0"></div>
-              </div>
-              <span class="strength-text" id="strengthLabel"></span>
-            </div>
+            <p class="form-hint" style="margin-top:0.35rem; color:var(--color-gray-600)">Puedes usar cualquier contraseña que desees (sin restricciones ni formatos obligatorios).</p>
           </div>
 
           <!-- Seleccionar Rol -->
@@ -159,7 +153,7 @@
 
           <!-- Terms -->
           <div style="display:flex;align-items:flex-start;gap:0.75rem;margin:1.35rem 0">
-            <input type="checkbox" id="terms" name="terms" style="margin-top:3px;width:17px;height:17px;accent-color:var(--color-primary);cursor:pointer;flex-shrink:0" />
+            <input type="checkbox" id="terms" name="terms" checked style="margin-top:3px;width:17px;height:17px;accent-color:var(--color-primary);cursor:pointer;flex-shrink:0" />
             <label for="terms" style="font-size:0.84rem;color:var(--color-gray-700);cursor:pointer;line-height:1.5">
               Acepto los <a href="#" style="color:var(--color-primary);font-weight:700" id="termsLink">términos y condiciones</a> 
               y la <a href="#" style="color:var(--color-primary);font-weight:700" id="privacyLink">política de privacidad</a> de La Preferida.

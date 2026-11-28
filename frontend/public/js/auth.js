@@ -179,24 +179,26 @@ function initRegister() {
   const submitBtnText = submitBtn.innerHTML;
   const passwordInput = document.getElementById('contrasena');
 
-  // Indicador de fortaleza de contraseña
+  // Indicador opcional de contraseña (si existe en el DOM)
   if (passwordInput) {
     const strengthFill = document.getElementById('strengthFill');
     const strengthLabel = document.getElementById('strengthLabel');
 
-    passwordInput.addEventListener('input', () => {
-      const val = passwordInput.value;
-      if (!val) {
-        strengthFill.style.width = '0';
-        strengthLabel.textContent = '';
-        return;
-      }
-      const { level, label, color } = checkPasswordStrength(val);
-      strengthFill.className = `strength-fill ${level}`;
-      strengthFill.style.background = color;
-      strengthLabel.textContent = `Fortaleza: ${label}`;
-      strengthLabel.style.color = color;
-    });
+    if (strengthFill && strengthLabel) {
+      passwordInput.addEventListener('input', () => {
+        const val = passwordInput.value;
+        if (!val) {
+          strengthFill.style.width = '0';
+          strengthLabel.textContent = '';
+          return;
+        }
+        const { level, label, color } = checkPasswordStrength(val);
+        strengthFill.className = `strength-fill ${level}`;
+        strengthFill.style.background = color;
+        strengthLabel.textContent = `Fortaleza: ${label}`;
+        strengthLabel.style.color = color;
+      });
+    }
   }
 
   form.addEventListener('submit', async (e) => {
